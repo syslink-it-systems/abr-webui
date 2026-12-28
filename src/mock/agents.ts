@@ -9,7 +9,10 @@ import type {
   FileBackupJobInput,
   FileBackupSettings,
   FileBackupStored,
+  NetworkEntry,
+  NetworkPlace,
   Repository,
+  RepositoryDevice,
   WindowsAgent,
 } from "@/types";
 import { nextRun, plainSchedule } from "./inventoryBackups";
@@ -25,9 +28,62 @@ export function parseSimFilePointId(id: string): { agentId: string; at: string }
   return match ? { agentId: match[1], at: match[2] } : null;
 }
 
+const OFFLINE = { ok: false, message: "The device is not connected", code: "device_offline" } as const;
+
+type NetworkOutcome<T> = { ok: true; value: T } | { ok: false; message: string; code: string | null };
+
+/** The network around the demo's file server: a NAS that asks for an account, and the file server itself. */
+function createSimNetwork() {
+  const servers = [
+    { name: "NAS01", address: "10.0.20.40", needsAccount: true },
+    { name: "FS01", address: "10.0.20.15", needsAccount: false },
+  ];
+  const folders = new Map<string, string[]>([
+    ["\\\\nas01", ["backups", "media"]],
+    ["\\\\nas01\\backups", ["sys-protect", "old"]],
+    ["\\\\fs01", ["Shares"]],
+  ]);
+  const entry = (path: string, name: string): NetworkEntry => ({
+    name,
+    kind: path.split("\\").length === 3 ? "share" : "folder",
+    path: `${path}\\${name}`,
+    address: null,
+    comment: null,
+  });
+  return {
+    browse({ path, username }: NetworkPlace): NetworkOutcome<NetworkEntry[]> {
+      if (!path) {
+        return {
+          ok: true,
+          value: servers.map(({ name, address }) => ({ name, kind: "server", path: `\\\\${name}`, address, comment: null })),
+        };
+      }
+      const host = path.split("\\")[2].toLowerCase();
+      const server = servers.find((s) => s.name.toLowerCase() === host || s.address === host);
+      if (!server) return { ok: false, message: `FS01: ${path} was not found`, code: "network_not_found" };
+      if (server.needsAccount && !username) {
+        return { ok: false, message: `FS01: ${server.name} refused the sign-in`, code: "network_sign_in_refused" };
+      }
+      return { ok: true, value: (folders.get(path.toLowerCase()) ?? []).map((name) => entry(path, name)) };
+    },
+    makeFolder({ path }: NetworkPlace): NetworkOutcome<null> {
+      const cut = path.lastIndexOf("\\");
+      const parent = path.slice(0, cut).toLowerCase();
+      const name = path.slice(cut + 1);
+      const there = folders.get(parent) ?? [];
+      if (there.some((other) => other.toLowerCase() === name.toLowerCase())) {
+        return { ok: false, message: `FS01: ${path} exists already`, code: "network_exists" };
+      }
+      folders.set(parent, [...there, name].sort());
+      return { ok: true, value: null };
+    },
+  };
+}
+
 /** The demo's Windows machines with a backup agent: a file server and a laptop
  *  that is switched off. Their last reports follow the clock. */
 export function createSimAgents() {
+  const network = createSimNetwork();
   let agents: WindowsAgent[] = [
     {
       id: "sim-agent-fs01",
@@ -36,8 +92,10 @@ export function createSimAgents() {
       osName: "Windows Server 2022 Standard",
       osVersion: "10.0.20348",
       osKind: "server",
-      agentVersion: "1.4.0",
+      agentVersion: "1.5.0",
       followsCertificate: true,
+      reachesNetwork: true,
+      connected: true,
       address: "10.0.20.15",
       volumes: [
         { mountPoint: "C:\\", label: "System", fileSystem: "NTFS", sizeBytes: 127 * GiB, freeBytes: 61 * GiB },
@@ -56,6 +114,8 @@ export function createSimAgents() {
       osKind: "client",
       agentVersion: "1.2.0",
       followsCertificate: false,
+      reachesNetwork: false,
+      connected: false,
       address: "10.0.30.117",
       volumes: [{ mountPoint: "C:\\", label: "", fileSystem: "NTFS", sizeBytes: 476 * GiB, freeBytes: 212 * GiB }],
       registeredAt: "2026-12-03T14:40:00Z",
@@ -68,6 +128,16 @@ export function createSimAgents() {
     list(): WindowsAgent[] {
       const now = new Date().toISOString();
       return agents.map((a) => (a.status === "online" ? { ...a, lastSeenAt: now } : a));
+    },
+    device(id: string | null | undefined): RepositoryDevice | null {
+      const agent = agents.find((a) => a.id === id);
+      return agent ? { id: agent.id, name: agent.hostname, connected: agent.connected } : null;
+    },
+    browse(agentId: string, place: NetworkPlace): NetworkOutcome<NetworkEntry[]> {
+      return agents.some((a) => a.id === agentId && a.connected) ? network.browse(place) : OFFLINE;
+    },
+    makeFolder(agentId: string, place: NetworkPlace): NetworkOutcome<null> {
+      return agents.some((a) => a.id === agentId && a.connected) ? network.makeFolder(place) : OFFLINE;
     },
     remove(id: string): void {
       agents = agents.filter((a) => a.id !== id);

@@ -3,15 +3,18 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { LockKeyhole, Network } from "@/lib/icons";
+import { FolderOpen, LockKeyhole, Monitor, Network } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useAgents } from "@/features/inventory/components/WindowsAgents";
 import { cn } from "@/lib/utils";
-import type { RepositoryShare } from "@/types";
-import { shareDraftProblem, type ShareDraft } from "./share";
+import type { RepositoryDevice, RepositoryShare } from "@/types";
+import { NetworkBrowseDialog } from "./NetworkBrowseDialog";
+import { placeParts, shareDraftProblem, type ShareDraft } from "./share";
 
 /**
  * An SMB repository's share for Hyper-V hosts and Proxmox VE nodes. They
@@ -24,12 +27,18 @@ import { shareDraftProblem, type ShareDraft } from "./share";
  * The host account is what locks the backups against the hosts: they get only
  * it, the repository's account stays on the appliance, and each backup
  * session is locked against the host account once its backup is written.
+ *
+ * A share the appliance mounts itself may be in a network it does not reach,
+ * such as a customer's NAS when the appliance is on the internet: then a
+ * device there, a Windows machine with the agent, is the way to it, and its
+ * network can be looked through for the folder.
  */
 export function ShareFields({
   idPrefix,
   draft,
   onChange,
   saved,
+  savedDevice,
   accountRequired = false,
   disabled = false,
 }: {
@@ -38,7 +47,9 @@ export function ShareFields({
   onChange: (next: ShareDraft) => void;
   /** The share already saved, whose password an empty field keeps. */
   saved?: RepositoryShare | null;
-  /** The appliance mounts the share itself, which takes an account. */
+  /** The device the saved share is reached through. */
+  savedDevice?: RepositoryDevice | null;
+  /** The appliance mounts the share itself, which takes an account, and may go through a device. */
   accountRequired?: boolean;
   disabled?: boolean;
 }) {
@@ -59,15 +70,26 @@ export function ShareFields({
   // but leaves every later session open to the hosts: worth saying.
   const removesHost = Boolean(saved?.hostUsername) && !hostUsername;
 
+  const throughDevice = Boolean(draft.agentId);
+
   return (
     <div className="space-y-3 border border-border bg-muted/30 p-3">
+      {accountRequired && (
+        <DeviceSelect
+          id={`${idPrefix}-share-device`}
+          draft={draft}
+          onChange={onChange}
+          savedDevice={savedDevice}
+          disabled={disabled}
+        />
+      )}
       <div className="min-w-0">
         <Label htmlFor={`${idPrefix}-share-unc`} className="flex items-center gap-1.5 text-xs font-medium">
           <Network className="h-3.5 w-3.5 text-muted-foreground" />
           {t("share.label")}
         </Label>
         <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
-          {accountRequired ? t("share.hintMounted") : t("share.hint")}
+          {throughDevice ? t("share.hintDevice") : accountRequired ? t("share.hintMounted") : t("share.hint")}
         </p>
       </div>
 
@@ -128,7 +150,7 @@ export function ShareFields({
           ) : accountMissing ? (
             <span className="text-danger">{t("share.accountRequired")}</span>
           ) : accountRequired ? (
-            t("share.accountHintMounted")
+            throughDevice ? t("share.accountHintDevice") : t("share.accountHintMounted")
           ) : (
             t("share.accountHint")
           )}
@@ -151,75 +173,186 @@ export function ShareFields({
         </div>
       </div>
 
-      <div className="space-y-3 border-t border-border pt-3" data-testid="share-host-account">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-medium">
-              <LockKeyhole className="h-3.5 w-3.5 text-muted-foreground" />
-              {t("share.host.label")} <span className="font-normal text-muted-foreground">{t("share.optional")}</span>
-            </p>
-            <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t("share.host.hint")}</p>
-          </div>
-          {/* Edit: the saved host account goes with Save, which asks first. */}
-          {saved?.hostUsername && (
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              className="shrink-0"
-              disabled={disabled}
-              onClick={() =>
-                onChange(
-                  removesHost
-                    ? { ...draft, hostUsername: saved.hostUsername ?? "", hostPassword: "" }
-                    : { ...draft, hostUsername: "", hostPassword: "" },
-                )
-              }
-              data-testid="share-host-remove"
-            >
-              {removesHost ? t("share.host.keep") : t("share.host.remove")}
-            </Button>
-          )}
-        </div>
-        <div className="grid grid-cols-2 items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor={`${idPrefix}-share-host-user`}>{t("share.host.usernameLabel")}</Label>
-            <Input
-              id={`${idPrefix}-share-host-user`}
-              value={draft.hostUsername}
-              disabled={disabled}
-              onChange={(e) => onChange({ ...draft, hostUsername: e.target.value })}
-              placeholder="CORP\abr-hosts"
-              autoComplete="off"
-              spellCheck={false}
-              aria-invalid={problem === "hostSameAccount" || problem === "hostNeedsAccount"}
-              className={cn((problem === "hostSameAccount" || problem === "hostNeedsAccount") && "border-danger")}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor={`${idPrefix}-share-host-password`}>{t("share.passwordLabel")}</Label>
-            <PasswordInput
-              id={`${idPrefix}-share-host-password`}
-              value={draft.hostPassword}
-              disabled={disabled || !hostUsername}
-              onChange={(e) => onChange({ ...draft, hostPassword: e.target.value })}
-              placeholder={keepsHostPassword ? t("share.passwordUnchanged") : "••••••••"}
-              autoComplete="new-password"
-              aria-invalid={problem === "hostPassword"}
-              className={cn(problem === "hostPassword" && "border-danger")}
-            />
-          </div>
-          <p className="col-span-2 text-[11px] leading-relaxed text-muted-foreground">
-            {hostProblem ? (
-              <span className="text-danger">{t(`share.host.problem.${hostProblem}`)}</span>
-            ) : removesHost ? (
-              <span className="text-warning-text">{t("share.host.removes", { account: saved?.hostUsername })}</span>
-            ) : (
-              t("share.host.checkHint")
+      {/* The hosts' sessions are locked with rights the appliance sets on the
+          share as Windows does, which it does not through a device. */}
+      {!throughDevice && (
+        <div className="space-y-3 border-t border-border pt-3" data-testid="share-host-account">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-xs font-medium">
+                <LockKeyhole className="h-3.5 w-3.5 text-muted-foreground" />
+                {t("share.host.label")} <span className="font-normal text-muted-foreground">{t("share.optional")}</span>
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{t("share.host.hint")}</p>
+            </div>
+            {/* Edit: the saved host account goes with Save, which asks first. */}
+            {saved?.hostUsername && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="shrink-0"
+                disabled={disabled}
+                onClick={() =>
+                  onChange(
+                    removesHost
+                      ? { ...draft, hostUsername: saved.hostUsername ?? "", hostPassword: "" }
+                      : { ...draft, hostUsername: "", hostPassword: "" },
+                  )
+                }
+                data-testid="share-host-remove"
+              >
+                {removesHost ? t("share.host.keep") : t("share.host.remove")}
+              </Button>
             )}
-          </p>
+          </div>
+          <div className="grid grid-cols-2 items-end gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor={`${idPrefix}-share-host-user`}>{t("share.host.usernameLabel")}</Label>
+              <Input
+                id={`${idPrefix}-share-host-user`}
+                value={draft.hostUsername}
+                disabled={disabled}
+                onChange={(e) => onChange({ ...draft, hostUsername: e.target.value })}
+                placeholder="CORP\abr-hosts"
+                autoComplete="off"
+                spellCheck={false}
+                aria-invalid={problem === "hostSameAccount" || problem === "hostNeedsAccount"}
+                className={cn((problem === "hostSameAccount" || problem === "hostNeedsAccount") && "border-danger")}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor={`${idPrefix}-share-host-password`}>{t("share.passwordLabel")}</Label>
+              <PasswordInput
+                id={`${idPrefix}-share-host-password`}
+                value={draft.hostPassword}
+                disabled={disabled || !hostUsername}
+                onChange={(e) => onChange({ ...draft, hostPassword: e.target.value })}
+                placeholder={keepsHostPassword ? t("share.passwordUnchanged") : "••••••••"}
+                autoComplete="new-password"
+                aria-invalid={problem === "hostPassword"}
+                className={cn(problem === "hostPassword" && "border-danger")}
+              />
+            </div>
+            <p className="col-span-2 text-[11px] leading-relaxed text-muted-foreground">
+              {hostProblem ? (
+                <span className="text-danger">{t(`share.host.problem.${hostProblem}`)}</span>
+              ) : removesHost ? (
+                <span className="text-warning-text">{t("share.host.removes", { account: saved?.hostUsername })}</span>
+              ) : (
+                t("share.host.checkHint")
+              )}
+            </p>
+          </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+const DIRECT = "direct";
+
+/** How the appliance reaches the share: itself, or through a device in its network, whose network can be browsed. */
+function DeviceSelect({
+  id,
+  draft,
+  onChange,
+  savedDevice,
+  disabled,
+}: {
+  id: string;
+  draft: ShareDraft;
+  onChange: (next: ShareDraft) => void;
+  savedDevice?: RepositoryDevice | null;
+  disabled: boolean;
+}) {
+  const { t } = useTranslation("repositories");
+  const { data: agents = [], error } = useAgents();
+  const [browsing, setBrowsing] = useState(false);
+  const chosen = agents.find((agent) => agent.id === draft.agentId);
+  // A device that is not in the list (any more) still shows as the one in use
+  const unlisted = draft.agentId && !chosen ? savedDevice : null;
+  const name = chosen?.hostname ?? unlisted?.name ?? draft.agentId;
+  const connected = chosen?.connected ?? unlisted?.connected ?? false;
+  const start = draft.unc.trim();
+
+  return (
+    <div className="space-y-1.5 border-b border-border pb-3">
+      <Label htmlFor={id} className="flex items-center gap-1.5 text-xs font-medium">
+        <Monitor className="h-3.5 w-3.5 text-muted-foreground" />
+        {t("share.device.label")}
+      </Label>
+      <div className="flex gap-2">
+        <Select
+          value={draft.agentId || DIRECT}
+          disabled={disabled}
+          onValueChange={(value) =>
+            onChange(
+              value === DIRECT
+                ? { ...draft, agentId: "" }
+                : { ...draft, agentId: value, hostUsername: "", hostPassword: "" },
+            )
+          }
+        >
+          <SelectTrigger id={id} className="min-w-0 flex-1">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={DIRECT}>{t("share.device.direct")}</SelectItem>
+            {unlisted && <SelectItem value={unlisted.id}>{unlisted.name}</SelectItem>}
+            {agents.map((agent) => (
+              <SelectItem
+                key={agent.id}
+                value={agent.id}
+                disabled={agent.id !== draft.agentId && !(agent.reachesNetwork && agent.connected)}
+              >
+                {agent.reachesNetwork
+                  ? agent.connected
+                    ? agent.hostname
+                    : t("share.device.offline", { name: agent.hostname })
+                  : t("share.device.tooOld", { name: agent.hostname })}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {draft.agentId && (
+          <Button type="button" variant="outline" disabled={disabled || !connected} onClick={() => setBrowsing(true)}>
+            <FolderOpen className="h-4 w-4" />
+            {t("share.device.browse")}
+          </Button>
+        )}
       </div>
+      <p className="text-[11px] leading-relaxed text-muted-foreground">
+        {error ? (
+          <span className="text-danger">{(error as Error).message}</span>
+        ) : draft.agentId && !connected ? (
+          <span className="text-warning-text">{t("share.device.notConnected", { name })}</span>
+        ) : draft.agentId ? (
+          t("share.device.hintChosen", { name })
+        ) : (
+          t("share.device.hint")
+        )}
+      </p>
+      {draft.agentId && (
+        <NetworkBrowseDialog
+          open={browsing}
+          onOpenChange={setBrowsing}
+          device={{ id: draft.agentId, name }}
+          start={{
+            path: start ? `\\\\${placeParts(start).join("\\")}` : "",
+            username: draft.username.trim(),
+            password: draft.password,
+          }}
+          onChoose={(place) =>
+            onChange({
+              ...draft,
+              unc: place.path,
+              username: place.username || draft.username,
+              password: place.password || draft.password,
+            })
+          }
+        />
+      )}
     </div>
   );
 }

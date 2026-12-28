@@ -1522,6 +1522,8 @@ export interface Repository {
    *  whose storage the appliance reaches at `path`, where it mounts it; or,
    *  for a `shared` local repository, the one the appliance made for `path`. */
   share?: RepositoryShare | null;
+  /** The device through which the appliance reaches that share, when it does not itself. */
+  device?: RepositoryDevice | null;
   /** An SMB repository whose share the appliance mounts itself
    *  (`metadata.managed_mount`): added without a path, it needs an account. */
   mountedByAppliance?: boolean;
@@ -1579,6 +1581,17 @@ export interface RepositoryShare {
   /** Opened with SMB 2, unencrypted, for a server too old for SMB 3
    *  (`smb_version` "2"). */
   smb2?: boolean;
+  /** The device (Windows agent) through which the appliance reaches the share
+   *  (`agent_id`); empty or absent when it reaches the share itself. */
+  agentId?: string | null;
+}
+
+/** The device through which the appliance reaches a repository
+ *  (`via_agent`). While it is off, the repository is unavailable. */
+export interface RepositoryDevice {
+  id: string;
+  name: string;
+  connected: boolean;
 }
 
 /** A share as it is written: the password only travels this way, and an
@@ -2273,6 +2286,29 @@ export interface WindowsAgent {
   status: "online" | "offline";
   /** False: an agent before 1.4.0, which loses the appliance when its certificate changes. */
   followsCertificate: boolean;
+  /** Version 1.5.0 or later: the appliance can reach this machine's network through it. */
+  reachesNetwork: boolean;
+  /** Whether it does right now: the connection the agent keeps open is there. */
+  connected: boolean;
+}
+
+/** A place in a Windows machine's network (`POST /agents/{id}/network`): a
+ *  file server, one of its shares, or a folder in one. */
+export interface NetworkEntry {
+  name: string;
+  kind: "server" | "share" | "folder";
+  /** \\server, \\server\share or a folder below. */
+  path: string;
+  address: string | null;
+  comment: string | null;
+}
+
+/** Where to look in a machine's network, and the account to look with. */
+export interface NetworkPlace {
+  /** Empty for the file servers in the network. */
+  path: string;
+  username?: string;
+  password?: string;
 }
 
 /** A stored file backup of a Windows machine: a restore point of its files

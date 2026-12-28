@@ -1567,7 +1567,10 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
             share: patch.share.share,
             username: patch.share.username,
             hostUsername: before.share?.hostUsername ?? null,
+            smb2: patch.share.smb2,
+            agentId: patch.share.agentId,
           },
+          device: simAgents.device(patch.share.agentId),
         }),
         ...(patch.maintenanceMode !== undefined && { maintenanceMode: patch.maintenanceMode }),
         ...(patch.immutability !== undefined && { immutability: patch.immutability }),
@@ -1935,11 +1938,13 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
                 username: input.share.username,
                 hostUsername: input.hostAccount?.username ?? null,
                 smb2: input.share.smb2,
+                agentId: input.share.agentId,
               }
             : input.type === "local"
               ? simShare()
               : null,
         shared: input.type === "local",
+        device: simAgents.device(input.share?.agentId),
       };
       repo.sessionLock = simSessionLock(repo, []);
       handle.set((s) => ({
@@ -2126,6 +2131,8 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
         code: "agent_installer_missing",
       }),
     listAgentBackups: (agentId) => Promise.resolve({ ok: true, value: simAgents.backups(agentId) }),
+    browseAgentNetwork: (agentId, place) => Promise.resolve(simAgents.browse(agentId, place)),
+    createAgentNetworkFolder: (agentId, place) => Promise.resolve(simAgents.makeFolder(agentId, place)),
     deleteAgent: (id) => {
       simAgents.remove(id);
       return Promise.resolve({ ok: true, value: null });

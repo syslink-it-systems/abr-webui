@@ -358,6 +358,7 @@ function EditRepositoryForm({
                 setSaveError(null);
               }}
               saved={repo.share}
+              savedDevice={repo.device}
               accountRequired={repo.mountedByAppliance}
               disabled={saving}
             />

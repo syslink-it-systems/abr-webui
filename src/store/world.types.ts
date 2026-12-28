@@ -32,6 +32,8 @@ import type {
   InventoryBackupJobSaved,
   InventoryBackupList,
   WindowsAgent,
+  NetworkEntry,
+  NetworkPlace,
   AgentBackupPoint,
   BackupMode,
   FileBackupJobInput,
@@ -458,6 +460,9 @@ export interface WorldState extends WorldData {
   createAgentRegistrationToken(validDays?: number): Promise<ConfigBackupOutcome<AgentRegistrationToken>>;
   /** The agent's installer, abr-agent.msi; with a token, one that installs and signs up with a double click. */
   downloadAgentInstaller(token?: string): Promise<ConfigBackupOutcome<{ filename: string; blob: Blob }>>;
+  /** The file servers, shares or folders a machine sees in its network. */
+  browseAgentNetwork(agentId: string, place: NetworkPlace): Promise<ConfigBackupOutcome<NetworkEntry[]>>;
+  createAgentNetworkFolder(agentId: string, place: NetworkPlace): Promise<ConfigBackupOutcome<null>>;
   /** Forget an agent; its key stops working. */
   deleteAgent(id: string): Promise<ConfigBackupOutcome<null>>;
   /** A Windows machine's stored file backups, newest first: the restore points of its files. */
@@ -559,6 +564,8 @@ export type WorldActions = Pick<
   | "listAgents"
   | "createAgentRegistrationToken"
   | "downloadAgentInstaller"
+  | "browseAgentNetwork"
+  | "createAgentNetworkFolder"
   | "deleteAgent"
   | "listAgentBackups"
   | "listInventoryBackups"

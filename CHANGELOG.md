@@ -25,6 +25,11 @@ All notable changes to the AltaStor WebUI are documented in this file.
 - The built console comes with the licenses of the npm packages and fonts in it, `THIRD-PARTY-NOTICES.txt`.
 
 ### Added
+- An SMB / CIFS share can be reached through a device: for a NAS or file server in a network the server does not reach,
+  such as when the server is on the internet, a Windows machine with the agent there is the way to it. "Browse" looks
+  through that machine's network for the file server, share and folder, signs in where it is asked to, and makes a new
+  folder. The repository's card and details name the device and say when it is not connected. Needs abr-core with
+  `agent_id` in repositories, and agent 1.5.0 on the device.
 - Inventory names the Windows machines whose agent is older than 1.4.0 and would lose the appliance when its certificate
   changes ("Agent update needed"), and Settings → Security warns about them beside the certificate. Needs abr-core with
   `follows_certificate`.

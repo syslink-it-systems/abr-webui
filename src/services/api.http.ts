@@ -145,6 +145,8 @@ import type {
   HistoryUpdateResult,
   WinrmProtocol,
   WindowsAgent,
+  NetworkEntry,
+  NetworkPlace,
   AgentBackupPoint,
   BackupMode,
 } from "@/types";
@@ -1366,8 +1368,16 @@ function mapRepository(r: Dict): Repository {
             username: strOrNull(r.username),
             hostUsername: strOrNull(r.host_username),
             smb2: str(r.smb_version) === "2",
+            agentId: strOrNull(asDict(r.via_agent).id),
           }
         : null,
+    device: r.via_agent
+      ? {
+          id: str(asDict(r.via_agent).id),
+          name: str(asDict(r.via_agent).name),
+          connected: asDict(r.via_agent).connected === true,
+        }
+      : null,
     mountedByAppliance: str(r.type) === "smb" && asDict(r.metadata).managed_mount === true,
     isDefault: r.default === true,
     isInitial: r.initial === true,
@@ -3455,12 +3465,14 @@ export interface RepositoryPatch {
 
 /** An SMB repository's share as the appliance takes it: its server, share,
  *  username and password fields, where an empty username removes the account
- *  (only vSphere jobs then use the share). The password goes only when one
- *  was typed, so an edit that leaves it blank keeps the stored one. */
+ *  (only vSphere jobs then use the share) and an empty `agent_id` the device
+ *  it is reached through. The password goes only when one was typed, so an
+ *  edit that leaves it blank keeps the stored one. */
 function shareWireFields(share: RepositoryShareInput): Dict {
   const fields: Dict = { server: share.server, share: share.share, username: share.username ?? "" };
   if (share.password) fields.password = share.password;
   if (share.smb2 !== undefined) fields.smb_version = share.smb2 ? "2" : "3";
+  if (share.agentId !== undefined) fields.agent_id = share.agentId ?? "";
   return fields;
 }
 
@@ -5180,6 +5192,8 @@ function mapAgent(raw: unknown): WindowsAgent {
     agentVersion: str(a.agent_version),
     // An appliance that does not say it yet: nothing to warn about.
     followsCertificate: a.follows_certificate !== false,
+    reachesNetwork: a.reaches_network === true,
+    connected: a.connected === true,
     address: str(a.address),
     volumes: (Array.isArray(a.volumes) ? a.volumes : []).map((v) => {
       const d = asDict(v);
@@ -5201,6 +5215,43 @@ function mapAgent(raw: unknown): WindowsAgent {
 export async function listAgents(): Promise<WindowsAgent[]> {
   const res = asDict(await request<Dict>("/agents"));
   return (Array.isArray(res.items) ? res.items : []).map(mapAgent);
+}
+
+function networkPlaceBody(place: NetworkPlace): string {
+  return JSON.stringify({
+    path: place.path,
+    ...(place.username && { username: place.username, password: place.password ?? "" }),
+  });
+}
+
+/** What a machine sees in its network at a place: file servers, shares or
+ *  folders (`POST /agents/{id}/network`). */
+export async function browseAgentNetwork(agentId: string, place: NetworkPlace): Promise<NetworkEntry[]> {
+  const res = asDict(
+    await request<Dict>(`/agents/${encodeURIComponent(agentId)}/network`, {
+      method: "POST",
+      body: networkPlaceBody(place),
+    }),
+  );
+  return (Array.isArray(res.entries) ? res.entries : []).map((item) => {
+    const entry = asDict(item);
+    const kind = str(entry.kind);
+    return {
+      name: str(entry.name),
+      kind: kind === "server" || kind === "share" ? kind : "folder",
+      path: str(entry.path),
+      address: strOrNull(entry.address),
+      comment: strOrNull(entry.comment),
+    };
+  });
+}
+
+/** Makes a folder in a share of a machine's network (`POST /agents/{id}/network/folders`). */
+export async function createAgentNetworkFolder(agentId: string, place: NetworkPlace): Promise<void> {
+  await request<Dict>(`/agents/${encodeURIComponent(agentId)}/network/folders`, {
+    method: "POST",
+    body: networkPlaceBody(place),
+  });
 }
 
 /** A registration token with the install command that uses it (`POST /agents/registration-tokens`). */

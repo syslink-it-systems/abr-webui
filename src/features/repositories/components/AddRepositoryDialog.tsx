@@ -629,7 +629,8 @@ function AddRepositoryDialogBody() {
                   }}
                 />
               )}
-              {isSmb && (
+              {/* A folder of this appliance has no device in between. */}
+              {isSmb && !shareDraft.agentId && (
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <Label htmlFor="repo-mounted-by-hand">{t("add.mountedByHandLabel")}</Label>

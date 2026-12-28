@@ -293,7 +293,8 @@
     "footer": {
       "rescan": "Réanalyser",
       "maintenance": "Maintenance"
-    }
+    },
+    "device": "Accessible via l’appareil"
   },
   "add": {
     "defaultName": "Nouveau référentiel",
@@ -491,6 +492,7 @@
     "optional": "(facultatif)",
     "hint": "Le chemin par lequel chaque hôte Hyper-V atteint ce référentiel. abr-vhdx-tool y écrit les sauvegardes Hyper-V depuis l’hôte.",
     "hintMounted": "\\\\serveur\\partage, éventuellement suivi d’un dossier du partage. L’appliance le monte elle-même ; les hôtes Hyper-V et les nœuds Proxmox VE atteignent le référentiel par le même chemin.",
+    "hintDevice": "\\\\nas\\partage, éventuellement suivi d’un dossier du partage, tel que l’appareil l’atteint sur son réseau : par nom ou adresse IP.",
     "uncRequired": "Saisissez le chemin UNC du partage : \\\\serveur\\partage.",
     "uncInvalid": "Saisissez un chemin UNC : \\\\serveur\\partage, éventuellement suivi d’un dossier du partage.",
     "usernameLabel": "Compte du référentiel",
@@ -499,6 +501,7 @@
     "passwordRequired": "Saisissez le mot de passe du compte.",
     "accountHint": "L’appliance ouvre le partage avec ce compte, et les hôtes aussi, sauf si un compte d’hôte est indiqué ci-dessous. Le partage doit écrire en tant qu’utilisateur sous lequel tourne l’appliance (force user de Samba). Sans compte, seuls les jobs VMware peuvent utiliser le partage.",
     "accountHintMounted": "L’appliance monte le partage avec ce compte, et les hôtes l’ouvrent aussi avec lui, sauf si un compte d’hôte est indiqué ci-dessous. Il lui faut un accès en écriture. Le serveur doit proposer SMB 3 avec chiffrement, sauf si SMB2 est coché ci-dessous.",
+    "accountHintDevice": "Un compte du NAS ou serveur de fichiers, avec un accès en écriture. Pour que les sauvegardes ne passent pas par Internet, les machines Windows sauvegardées le reçoivent le temps d’une sauvegarde et écrivent elles-mêmes sur le partage. Le serveur doit proposer SMB 3 avec chiffrement, sauf si SMB2 est coché ci-dessous.",
     "accountRequired": "Saisissez le compte avec lequel l’appliance monte le partage.",
     "smb2": {
       "label": "SMB2",
@@ -518,6 +521,16 @@
         "hostNeedsAccount": "Un compte d’hôte a besoin du compte du référentiel ci-dessus, avec son mot de passe.",
         "hostSameAccount": "Le compte d’hôte doit être un autre compte que celui du référentiel."
       }
+    },
+    "device": {
+      "label": "Accessible via",
+      "direct": "Directement depuis ce serveur",
+      "browse": "Parcourir",
+      "hint": "Si le NAS ou serveur de fichiers se trouve sur un réseau que ce serveur n’atteint pas, par exemple parce qu’il est sur Internet : choisissez un appareil Windows avec l’agent sur ce réseau. Aucun port ouvert n’est nécessaire.",
+      "hintChosen": "Le serveur atteint le partage via {{name}}. L’appareil doit être allumé pendant les sauvegardes et les restaurations ; l’idéal est un appareil toujours en marche.",
+      "notConnected": "{{name}} n’est pas connecté pour le moment. Le partage sera de nouveau accessible une fois l’appareil allumé et en ligne.",
+      "offline": "{{name}} (non connecté)",
+      "tooOld": "{{name}} (agent à mettre à jour vers 1.5.0)"
     }
   },
   "default": {
@@ -612,5 +625,29 @@
     "unreadable": "Illisible : {{reason}}",
     "unreadableShort": "illisible",
     "madeBy": "Version {{version}} · serveur {{server}}"
+  },
+  "browse": {
+    "title": "Parcourir le réseau de {{name}}",
+    "description": "Choisissez le partage ou le dossier pour les sauvegardes. Un appareil absent de la liste s’ouvre par son nom ou son adresse IP.",
+    "address": "Emplacement sur le réseau",
+    "network": "Réseau",
+    "open": "Ouvrir",
+    "searching": "Recherche des appareils sur le réseau…",
+    "loading": "Ouverture…",
+    "username": "Compte",
+    "signIn": "Se connecter",
+    "retry": "Réessayer",
+    "back": "Retour",
+    "emptyNetwork": "Aucun serveur de fichiers trouvé. Saisissez ci-dessus le nom ou l’adresse IP du NAS.",
+    "emptyServer": "Cet appareil n’affiche aucun partage. Vous pouvez saisir le nom du partage ci-dessus.",
+    "emptyFolder": "Aucun dossier ici. Vous pouvez utiliser cet emplacement ou créer un dossier.",
+    "newFolder": "Nouveau dossier",
+    "create": "Créer",
+    "choose": "Utiliser ce dossier"
+  },
+  "device": {
+    "via": "via {{name}}",
+    "connected": "Le serveur atteint ce référentiel via l’appareil {{name}}.",
+    "offline": "L’appareil {{name}}, via lequel le serveur atteint ce référentiel, n’est pas connecté."
   }
 }

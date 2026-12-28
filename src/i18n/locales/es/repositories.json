@@ -293,7 +293,8 @@
     "footer": {
       "rescan": "Reanalizar",
       "maintenance": "Mantenimiento"
-    }
+    },
+    "device": "Accesible a través del dispositivo"
   },
   "add": {
     "defaultName": "Nuevo repositorio",
@@ -491,6 +492,7 @@
     "optional": "(opcional)",
     "hint": "La ruta por la que cada host de Hyper-V alcanza este repositorio. abr-vhdx-tool escribe por ella las copias de Hyper-V desde el host.",
     "hintMounted": "\\\\servidor\\recurso, opcionalmente seguido de una carpeta del recurso. El appliance lo monta por sí mismo; los hosts Hyper-V y los nodos de Proxmox VE alcanzan el repositorio por la misma ruta.",
+    "hintDevice": "\\\\nas\\recurso, opcionalmente seguido de una carpeta del recurso, tal como el dispositivo lo alcanza en su red: por nombre o dirección IP.",
     "uncRequired": "Introduzca la ruta UNC del recurso: \\\\servidor\\recurso.",
     "uncInvalid": "Introduzca una ruta UNC: \\\\servidor\\recurso, opcionalmente seguida de una carpeta del recurso.",
     "usernameLabel": "Cuenta del repositorio",
@@ -499,6 +501,7 @@
     "passwordRequired": "Introduzca la contraseña de la cuenta.",
     "accountHint": "El appliance abre el recurso con esta cuenta, y los hosts también, salvo que se indique abajo una cuenta de host. El recurso debe escribir como el usuario con el que se ejecuta el appliance (force user de Samba). Sin cuenta, solo los trabajos de VMware pueden usar el recurso.",
     "accountHintMounted": "El appliance monta el recurso con esta cuenta, y los hosts también lo abren con ella, salvo que se indique abajo una cuenta de host. Necesita permiso de escritura. El servidor debe ofrecer SMB 3 con cifrado, salvo que se marque SMB2 abajo.",
+    "accountHintDevice": "Una cuenta del NAS o servidor de archivos, con permiso de escritura. Para que las copias no pasen por Internet, los equipos Windows protegidos la reciben mientras dura una copia y escriben ellos mismos en el recurso. El servidor debe ofrecer SMB 3 con cifrado, salvo que se marque SMB2 abajo.",
     "accountRequired": "Introduzca la cuenta con la que el appliance monta el recurso.",
     "smb2": {
       "label": "SMB2",
@@ -518,6 +521,16 @@
         "hostNeedsAccount": "Una cuenta de host necesita la cuenta del repositorio de arriba, con su contraseña.",
         "hostSameAccount": "La cuenta de host debe ser otra cuenta que la del repositorio."
       }
+    },
+    "device": {
+      "label": "Accesible a través de",
+      "direct": "Directamente desde este servidor",
+      "browse": "Examinar",
+      "hint": "Si el NAS o servidor de archivos está en una red que este servidor no alcanza, por ejemplo porque está en Internet: elija un dispositivo Windows con el agente en esa red. No necesita puertos abiertos.",
+      "hintChosen": "El servidor alcanza el recurso a través de {{name}}. El dispositivo debe estar encendido durante las copias y restauraciones; lo mejor es uno que esté siempre en marcha.",
+      "notConnected": "{{name}} no está conectado ahora. El recurso volverá a estar accesible cuando el dispositivo esté encendido y en línea.",
+      "offline": "{{name}} (no conectado)",
+      "tooOld": "{{name}} (el agente debe actualizarse a 1.5.0)"
     }
   },
   "default": {
@@ -612,5 +625,29 @@
     "unreadable": "No se puede leer: {{reason}}",
     "unreadableShort": "no se puede leer",
     "madeBy": "Versión {{version}} · servidor {{server}}"
+  },
+  "browse": {
+    "title": "Examinar la red de {{name}}",
+    "description": "Elija el recurso o la carpeta para las copias. Un dispositivo que no aparece en la lista se abre por su nombre o dirección IP.",
+    "address": "Lugar en la red",
+    "network": "Red",
+    "open": "Abrir",
+    "searching": "Buscando dispositivos en la red…",
+    "loading": "Abriendo…",
+    "username": "Cuenta",
+    "signIn": "Iniciar sesión",
+    "retry": "Reintentar",
+    "back": "Volver",
+    "emptyNetwork": "No se encontraron servidores de archivos. Introduzca arriba el nombre o la dirección IP del NAS.",
+    "emptyServer": "Este dispositivo no muestra recursos. Puede introducir arriba el nombre del recurso.",
+    "emptyFolder": "No hay carpetas aquí. Puede usar este lugar o crear una carpeta.",
+    "newFolder": "Nueva carpeta",
+    "create": "Crear",
+    "choose": "Usar esta carpeta"
+  },
+  "device": {
+    "via": "a través de {{name}}",
+    "connected": "El servidor alcanza este repositorio a través del dispositivo {{name}}.",
+    "offline": "El dispositivo {{name}}, a través del cual el servidor alcanza este repositorio, no está conectado."
   }
 }

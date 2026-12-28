@@ -2,7 +2,7 @@
 // Copyright © 2026 Norvitex OÜ (AltaStor.com)
 
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, DatabaseBackup, Lock, LockKeyhole, RestorePoint, ShieldAlert } from "@/lib/icons";
+import { AlertTriangle, DatabaseBackup, Lock, LockKeyhole, Monitor, RestorePoint, ShieldAlert } from "@/lib/icons";
 import { cn } from "@/lib/utils";
 import { Metric } from "@/components/Metric";
 import { StatusPill } from "@/components/StatusPill";
@@ -117,7 +117,7 @@ export function RepositoryCard({
         {/* Status chips row: default / immutability / threat-lock / scanning.
             Default is the one label a repository carries for itself, and it
             stands out: it is where new backup jobs go. */}
-        {(repo.isDefault || lockLabel || sessionLock || pendingManifests > 0 || threatLock || scanning || verifying) && (
+        {(repo.isDefault || repo.device || lockLabel || sessionLock || pendingManifests > 0 || threatLock || scanning || verifying) && (
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             {repo.isDefault && (
               <span
@@ -126,6 +126,19 @@ export function RepositoryCard({
                 data-testid="repository-default-chip"
               >
                 {t("default.chip")}
+              </span>
+            )}
+            {repo.device && (
+              <span
+                className={cn(
+                  "inline-flex min-w-0 items-center gap-1 px-2 py-0.5 text-[11px] font-medium",
+                  repo.device.connected ? "bg-muted text-muted-foreground" : "bg-warning-subtle text-warning-text",
+                )}
+                title={t(repo.device.connected ? "device.connected" : "device.offline", { name: repo.device.name })}
+                data-testid="repository-card-device"
+              >
+                <Monitor className="h-3 w-3 shrink-0" />
+                <span className="truncate">{t("device.via", { name: repo.device.name })}</span>
               </span>
             )}
             {lockLabel && (

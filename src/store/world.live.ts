@@ -1473,6 +1473,12 @@ export function createLiveDriver(handle: WorldHandle): WorldDriver {
     createAgentRegistrationToken: (validDays) => configBackupOutcome(() => api.createAgentRegistrationToken(validDays)),
     downloadAgentInstaller: (token) => configBackupOutcome(() => api.downloadAgentInstaller(token)),
     listAgentBackups: (agentId) => configBackupOutcome(() => api.listAgentBackups(agentId)),
+    browseAgentNetwork: (agentId, place) => configBackupOutcome(() => api.browseAgentNetwork(agentId, place)),
+    createAgentNetworkFolder: (agentId, place) =>
+      configBackupOutcome(async () => {
+        await api.createAgentNetworkFolder(agentId, place);
+        return null;
+      }),
     deleteAgent: (id) => configBackupOutcome(async () => {
       await api.deleteAgent(id);
       return null;

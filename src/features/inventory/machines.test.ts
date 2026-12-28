@@ -27,6 +27,8 @@ const agent: WindowsAgent = {
   osKind: "client",
   agentVersion: "1.1.0",
   followsCertificate: true,
+  reachesNetwork: true,
+  connected: true,
   address: "192.168.1.20",
   volumes: [
     { mountPoint: "C:\\", label: "", fileSystem: "NTFS", sizeBytes: 100 * GiB, freeBytes: 60 * GiB },
