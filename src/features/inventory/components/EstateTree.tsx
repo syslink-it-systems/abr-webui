@@ -58,7 +58,7 @@ function NodeGlyph({ node }: { node: TreeNode }) {
 }
 
 const HOST_STATUS_TONE: Record<HostStatus, string> = {
-  online: "success",
+  online: "online",
   maintenance: "warning",
   disconnected: "danger",
 };

@@ -71,6 +71,9 @@
     --success-foreground: 150 60% 97%;
     --success-subtle: 152 46% 90%;
     --success-text: 152 64% 23%;
+    /* Dots for a device that is online or running. The light theme's healthy
+       green is already saturated enough for a small dot. */
+    --online: 152 60% 29%;
 
     /* Amber — attention. Hue 34 at full saturation, not a desaturated 37: at
        these lightnesses a muted warm hue reads as brown rather than as a
@@ -178,6 +181,9 @@
     --success-foreground: 154 45% 8%;
     --success-subtle: 150 42% 15%;
     --success-text: 150 54% 70%;
+    /* Dots for a device that is online or running. The pale healthy green looks
+       almost white at 8px, too close to the grey of an offline device. */
+    --online: 148 75% 45%;
 
     --warning: 39 75% 56%;
     --warning-foreground: 40 90% 9%;

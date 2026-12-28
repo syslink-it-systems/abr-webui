@@ -12,7 +12,7 @@ export const POWER_META: Record<
   PowerState,
   { label: string; tone: Tone; dot: string; icon: LucideIcon }
 > = {
-  running: { get label() { return i18n.t("inventory:power.running"); }, tone: "success", dot: "bg-success", icon: CircleDot },
+  running: { get label() { return i18n.t("inventory:power.running"); }, tone: "success", dot: "bg-online", icon: CircleDot },
   stopped: { get label() { return i18n.t("inventory:power.stopped"); }, tone: "muted", dot: "bg-muted-foreground/50", icon: Power },
   suspended: { get label() { return i18n.t("inventory:power.suspended"); }, tone: "warning", dot: "bg-warning", icon: Moon },
 };

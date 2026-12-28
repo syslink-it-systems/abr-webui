@@ -55,6 +55,7 @@ const config: Config = {
           subtle: "hsl(var(--success-subtle) / <alpha-value>)",
           text: "hsl(var(--success-text) / <alpha-value>)",
         },
+        online: "hsl(var(--online) / <alpha-value>)",
         warning: {
           DEFAULT: "hsl(var(--warning) / <alpha-value>)",
           foreground: "hsl(var(--warning-foreground) / <alpha-value>)",
