@@ -98,7 +98,7 @@ function MachineRow({ agent, selected, onSelect }: { agent: WindowsAgent; select
           <span
             className={cn(
               "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-card",
-              online ? "bg-success" : "bg-muted-foreground/50",
+              online ? "bg-online" : "bg-muted-foreground/50",
             )}
           />
         </span>

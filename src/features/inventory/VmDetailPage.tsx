@@ -305,7 +305,7 @@ export default function VmDetailPage() {
               <div className="divide-y divide-border/60">
                 <SpecRow label={t("vmDetail.powerState")} icon={PowerState}>
                   <span className="inline-flex items-center gap-1.5">
-                    <StatusDot tone={powerMeta.tone === "muted" ? "muted-foreground" : powerMeta.tone} />
+                    <StatusDot tone={vm.powerState === "running" ? "online" : powerMeta.tone} />
                     {powerMeta.label}
                   </span>
                 </SpecRow>

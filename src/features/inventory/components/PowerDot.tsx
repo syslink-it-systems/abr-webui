@@ -16,7 +16,7 @@ export function PowerDot({ state, className }: { state: PowerState; className?: 
     <Hint label={meta.label}>
       <span className={cn("relative flex h-2 w-2", className)} aria-label={meta.label}>
         {state === "running" && (
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-60" />
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-online opacity-60" />
         )}
         <span className={cn("relative inline-flex h-2 w-2 rounded-full", meta.dot)} />
       </span>

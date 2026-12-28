@@ -156,7 +156,7 @@ function AgentRow({ agent, onRemove }: { agent: WindowsAgent; onRemove?: () => v
     <li className="group/agent flex items-center gap-2 rounded-sm px-2 py-1.5 hover:bg-muted/60">
       <Hint label={isOnline ? t("windowsAgents.online") : t("windowsAgents.offline")}>
         <span
-          className={cn("h-2 w-2 shrink-0 rounded-full", isOnline ? "bg-success" : "bg-muted-foreground/50")}
+          className={cn("h-2 w-2 shrink-0 rounded-full", isOnline ? "bg-online" : "bg-muted-foreground/50")}
           aria-label={isOnline ? t("windowsAgents.online") : t("windowsAgents.offline")}
           role="img"
         />
