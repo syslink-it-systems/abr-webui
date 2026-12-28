@@ -293,7 +293,8 @@
     "footer": {
       "rescan": "Erneut prüfen",
       "maintenance": "Wartung"
-    }
+    },
+    "device": "Erreichbar über Gerät"
   },
   "add": {
     "defaultName": "Neues Repository",
@@ -491,6 +492,7 @@
     "optional": "(optional)",
     "hint": "Der Pfad, über den jeder Hyper-V-Host dieses Repository erreicht. abr-vhdx-tool schreibt Hyper-V-Sicherungen vom Host aus darüber.",
     "hintMounted": "\\\\server\\freigabe, optional mit einem Ordner der Freigabe dahinter. Die Appliance hängt sie selbst ein; Hyper-V-Hosts und Proxmox-VE-Knoten erreichen das Repository über denselben Pfad.",
+    "hintDevice": "\\\\nas\\freigabe, optional mit einem Ordner der Freigabe dahinter, so wie das Gerät sie in seinem Netzwerk erreicht: mit Name oder IP-Adresse.",
     "uncRequired": "Geben Sie den UNC-Pfad der Freigabe ein: \\\\server\\freigabe.",
     "uncInvalid": "Geben Sie einen UNC-Pfad ein: \\\\server\\freigabe, optional mit einem Ordner der Freigabe dahinter.",
     "usernameLabel": "Repository-Konto",
@@ -499,6 +501,7 @@
     "passwordRequired": "Geben Sie das Passwort des Kontos ein.",
     "accountHint": "Die Appliance öffnet die Freigabe mit diesem Konto, die Hosts ebenfalls, sofern unten kein Host-Konto angegeben ist. Die Freigabe muss als der Benutzer schreiben, unter dem die Appliance läuft (Sambas force user). Ohne Konto können nur VMware-Jobs die Freigabe nutzen.",
     "accountHintMounted": "Die Appliance hängt die Freigabe mit diesem Konto ein, und die Hosts öffnen sie ebenfalls damit, sofern unten kein Host-Konto angegeben ist. Es braucht Schreibrechte. Der Server muss SMB 3 mit Verschlüsselung anbieten, sofern unten nicht SMB2 angekreuzt ist.",
+    "accountHintDevice": "Konto auf dem NAS oder Dateiserver, mit Schreibrechten. Damit Sicherungen nicht den Umweg über das Internet nehmen, erhalten gesicherte Windows-Rechner es für die Dauer einer Sicherung und schreiben selbst auf die Freigabe. Der Server muss SMB 3 mit Verschlüsselung anbieten, sofern unten nicht SMB2 angekreuzt ist.",
     "accountRequired": "Geben Sie das Konto ein, mit dem die Appliance die Freigabe einhängt.",
     "smb2": {
       "label": "SMB2",
@@ -518,6 +521,11 @@
         "hostNeedsAccount": "Ein Host-Konto braucht das Repository-Konto oben, mit seinem Passwort.",
         "hostSameAccount": "Das Host-Konto muss ein anderes Konto als das Repository-Konto sein."
       }
+    },
+    "device": {
+      "browse": "Durchsuchen",
+      "hint": "Steht das NAS oder der Dateiserver in einem Netzwerk, das dieser Server nicht erreicht, etwa weil er im Internet steht: Wählen Sie ein Windows-Gerät mit Agent in diesem Netzwerk. Es braucht keine offenen Ports.",
+      "hintChosen": "Der Server erreicht die Freigabe über {{name}}. Das Gerät muss eingeschaltet sein, wenn gesichert oder wiederhergestellt wird; am besten eignet sich eines, das immer läuft."
     }
   },
   "default": {
@@ -612,5 +620,29 @@
     "unreadable": "Nicht lesbar: {{reason}}",
     "unreadableShort": "nicht lesbar",
     "madeBy": "Version {{version}} · Server {{server}}"
+  },
+  "browse": {
+    "title": "Netzwerk von {{name}} durchsuchen",
+    "description": "Wählen Sie die Freigabe oder den Ordner für die Sicherungen. Ein Gerät, das nicht in der Liste steht, öffnen Sie mit seinem Namen oder seiner IP-Adresse.",
+    "address": "Ort im Netzwerk",
+    "network": "Netzwerk",
+    "open": "Öffnen",
+    "searching": "Geräte im Netzwerk werden gesucht …",
+    "loading": "Wird geöffnet …",
+    "username": "Konto",
+    "signIn": "Anmelden",
+    "retry": "Erneut versuchen",
+    "back": "Zurück",
+    "emptyNetwork": "Keine Dateiserver gefunden. Geben Sie oben den Namen oder die IP-Adresse des NAS ein.",
+    "emptyServer": "Dieses Gerät zeigt keine Freigaben. Sie können den Namen der Freigabe oben eingeben.",
+    "emptyFolder": "Keine Ordner hier. Sie können diesen Ort verwenden oder einen Ordner anlegen.",
+    "newFolder": "Neuer Ordner",
+    "create": "Anlegen",
+    "choose": "Diesen Ordner verwenden"
+  },
+  "device": {
+    "via": "über {{name}}",
+    "connected": "Der Server erreicht dieses Repository über das Gerät {{name}}.",
+    "offline": "Das Gerät {{name}}, über das der Server dieses Repository erreicht, ist nicht verbunden."
   }
 }

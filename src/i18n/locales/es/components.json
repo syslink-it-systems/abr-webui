@@ -1,4 +1,11 @@
 {
+  "devicePicker": {
+    "label": "Accesible a través de",
+    "direct": "Directamente desde este servidor",
+    "notConnected": "{{name}} no está conectado ahora. Su red volverá a estar accesible cuando el dispositivo esté encendido y en línea.",
+    "offline": "{{name}} (no conectado)",
+    "tooOld": "{{name}} (el agente debe actualizarse a 1.5.0)"
+  },
   "dataTable": {
     "range": "{{start}}–{{end}} de {{total}}",
     "selected_one": "{{count}} seleccionado",

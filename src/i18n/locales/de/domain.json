@@ -117,7 +117,8 @@
       "job": "für den Job festgelegt",
       "hypervisor": "für die Umgebung festgelegt",
       "global": "serverweiter Standard",
-      "vddk_directory": "VDDK-Verzeichnis (Fallback)"
+      "vddk_directory": "VDDK-Verzeichnis (Fallback)",
+      "device": "weil die Umgebung über ein Gerät erreicht wird"
     },
     "diskAccess": "Datenträgerzugriff",
     "apiLabel": "API",

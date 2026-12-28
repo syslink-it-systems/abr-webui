@@ -128,6 +128,9 @@
     "machines_other": "máquinas"
   },
   "estate": {
+    "device": "a través de {{name}}",
+    "deviceConnected": "Accesible a través del dispositivo {{name}}",
+    "deviceOffline": "Accesible a través del dispositivo {{name}}, que ahora no está conectado",
     "navigator": "Navegador de infraestructura",
     "agentConnected": "Agente conectado",
     "agentPrefix": "Agente ",
@@ -380,6 +383,10 @@
     }
   },
   "addEnvironment": {
+    "device": {
+      "hint": "Cuando el hipervisor está en una red a la que este servidor no llega, por ejemplo si el servidor está en Internet: elija un dispositivo Windows con el agente en esa red. No necesita puertos abiertos.",
+      "hintChosen": "El servidor llega al hipervisor a través de {{name}}. La dirección es la de esa red. El dispositivo debe estar encendido durante las copias y restauraciones; lo mejor es uno que siempre lo esté."
+    },
     "title": "Agregar entorno",
     "platformLabel": "Plataforma",
     "type": {
@@ -468,6 +475,7 @@
     "usernameLabel": "Nombre de usuario",
     "skipTlsHint": "Acepta certificados autofirmados (habitual en laboratorios).",
     "proxmox": {
+      "deviceNeedsPassword": "Los nodos solo aceptan a este servidor desde la dirección anterior. Introduzca la contraseña de root para configurar de nuevo el clúster a través del nuevo dispositivo.",
       "passwordLabel": "Contraseña de root (root@pam)",
       "passwordPlaceholder": "Déjelo en blanco para conservar el acceso de SYS-PROTECT",
       "passwordHint": "SYS-PROTECT llega al clúster con su propia clave SSH y su token de API, no con una contraseña. Escriba la contraseña de root solo para volver a configurar el clúster, por ejemplo después de que se quitaran su token o su clave.",

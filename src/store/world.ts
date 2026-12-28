@@ -165,6 +165,10 @@ export const useWorldStore = create<WorldState>(() => ({
     driver?.actions.createAgentRegistrationToken(validDays) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
   downloadAgentInstaller: (token) =>
     driver?.actions.downloadAgentInstaller(token) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
+  browseAgentNetwork: (agentId, place) =>
+    driver?.actions.browseAgentNetwork(agentId, place) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
+  createAgentNetworkFolder: (agentId, place) =>
+    driver?.actions.createAgentNetworkFolder(agentId, place) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
   deleteAgent: (id) => driver?.actions.deleteAgent(id) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
   listAgentBackups: (agentId) =>
     driver?.actions.listAgentBackups(agentId) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),

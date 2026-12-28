@@ -54,6 +54,7 @@ import {
   WinrmProtocolSelect,
   portAfterProtocolChange,
 } from "./WinrmProtocolSelect";
+import { DevicePicker } from "./DevicePicker";
 import { AgentDownloadDialog } from "./WindowsAgents";
 
 /** The Proxmox VE API's port, and the one account a cluster is added with:
@@ -164,6 +165,8 @@ interface FormState {
   username: string;
   password: string;
   insecure: boolean;
+  /** The device to reach it through; empty when the appliance does itself. */
+  agentId: string;
 }
 
 const emptyForm = (): FormState => ({
@@ -176,6 +179,7 @@ const emptyForm = (): FormState => ({
   username: "",
   password: "",
   insecure: true,
+  agentId: "",
 });
 
 export function AddEnvironmentDialog({
@@ -323,6 +327,7 @@ export function AddEnvironmentDialog({
         port: form.port.trim() ? Number(form.port) : undefined,
         sshPort: isEsxiSsh && form.sshPort.trim() ? Number(form.sshPort) : undefined,
         protocol: isHyperV ? form.protocol : undefined,
+        agentId: form.agentId || undefined,
         username: form.username.trim(),
         password: form.password,
         // The setup pins the cluster's own certificates, so a Proxmox VE
@@ -406,6 +411,14 @@ export function AddEnvironmentDialog({
                 />
                 {nameErrorKey && <p className="text-xs text-danger">{tCommon(nameErrorKey)}</p>}
               </div>
+
+              <DevicePicker
+                id="env-device"
+                value={form.agentId}
+                onChange={(agentId) => set("agentId", agentId)}
+                hint={t("addEnvironment.device.hint")}
+                hintChosen={(name) => t("addEnvironment.device.hintChosen", { name })}
+              />
 
               <div className={cn("grid gap-3", isHyperV || isEsxiSsh ? "sm:grid-cols-[1fr_6.5rem_6rem]" : "sm:grid-cols-[1fr_7rem]")}>
                 <div className="space-y-1.5">

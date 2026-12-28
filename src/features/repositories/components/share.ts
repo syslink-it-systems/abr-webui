@@ -15,9 +15,11 @@ export interface ShareDraft {
   hostPassword: string;
   /** SMB 2 instead of SMB 3, for an old server; not encrypted. */
   smb2: boolean;
+  /** The device the appliance reaches the share through; empty for none. */
+  agentId: string;
 }
 
-export const EMPTY_SHARE_DRAFT: ShareDraft = { unc: "", username: "", password: "", hostUsername: "", hostPassword: "", smb2: false };
+export const EMPTY_SHARE_DRAFT: ShareDraft = { unc: "", username: "", password: "", hostUsername: "", hostPassword: "", smb2: false, agentId: "" };
 
 /** \\server\share[\folder] (or with forward slashes) as its server and the
  *  rest; null when it is not a UNC path with at least a share in it. */
@@ -25,6 +27,18 @@ export function parseUnc(unc: string): { server: string; share: string } | null 
   const parts = unc.trim().replace(/\//g, "\\").split("\\").filter(Boolean);
   if (!/^\s*(\\\\|\/\/)/.test(unc) || parts.length < 2) return null;
   return { server: parts[0], share: parts.slice(1).join("\\") };
+}
+
+/** The place above one in the network: \\server\share gives \\server, and
+ *  that the whole network, which is empty. */
+export function parentPlace(path: string): string {
+  const parts = placeParts(path).slice(0, -1);
+  return parts.length ? `\\\\${parts.join("\\")}` : "";
+}
+
+/** The server, share and folders of a place in the network. */
+export function placeParts(path: string): string[] {
+  return path.trim().replace(/\//g, "\\").split("\\").filter(Boolean);
 }
 
 export function formatUnc(share: RepositoryShare): string {
@@ -95,6 +109,7 @@ export function shareToDraft(share: RepositoryShare | null | undefined): ShareDr
         hostUsername: share.hostUsername ?? "",
         hostPassword: "",
         smb2: share.smb2 === true,
+        agentId: share.agentId ?? "",
       }
     : EMPTY_SHARE_DRAFT;
 }
@@ -107,6 +122,7 @@ export function draftToShare(draft: ShareDraft): RepositoryShareInput | null {
     ...parsed,
     username: draft.username.trim() || null,
     smb2: draft.smb2,
+    agentId: draft.agentId || null,
     ...(draft.password && { password: draft.password }),
   };
 }
@@ -172,6 +188,7 @@ export function shareDraftChanged(draft: ShareDraft, saved: RepositoryShare | nu
     next.share !== saved.share ||
     next.username !== saved.username ||
     next.smb2 !== (saved.smb2 === true) ||
+    (next.agentId ?? "") !== (saved.agentId ?? "") ||
     Boolean(next.password)
   );
 }

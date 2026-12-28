@@ -128,6 +128,9 @@
     "machines_other": "machines"
   },
   "estate": {
+    "device": "via {{name}}",
+    "deviceConnected": "Reached through the device {{name}}",
+    "deviceOffline": "Reached through the device {{name}}, which is not connected right now",
     "navigator": "Estate navigator",
     "agentConnected": "Agent connected",
     "agentPrefix": "Agent ",
@@ -388,6 +391,10 @@
     }
   },
   "addEnvironment": {
+    "device": {
+      "hint": "When the hypervisor is in a network this server does not reach, such as when the server is on the internet: choose a Windows device with the agent in that network. It needs no open ports.",
+      "hintChosen": "The server reaches the hypervisor through {{name}}. The address is the one in that network. The device must be on during backups and restores; one that always runs is best."
+    },
     "title": "Add environment",
     "platformLabel": "Platform",
     "type": {
@@ -481,6 +488,7 @@
     "skipTlsLabel": "Skip TLS verification",
     "skipTlsHint": "Accept self-signed certificates (typical in labs).",
     "proxmox": {
+      "deviceNeedsPassword": "The nodes accept this server from the previous address only. Enter root's password, so that the cluster is set up again through the new device.",
       "passwordLabel": "Root password (root@pam)",
       "passwordPlaceholder": "Leave blank to keep SYS-PROTECT's access",
       "passwordHint": "SYS-PROTECT reaches the cluster with its own SSH key and API token, not with a password. Enter root's password only to set the cluster up again, for instance after its token or key was removed.",

@@ -145,6 +145,9 @@ import type {
   HistoryUpdateResult,
   WinrmProtocol,
   WindowsAgent,
+  NetworkDevice,
+  NetworkEntry,
+  NetworkPlace,
   AgentBackupPoint,
   BackupMode,
 } from "@/types";
@@ -524,6 +527,11 @@ function friendlyError(msg: string): string {
 /* Mappers: orchestrator record  →  domain entity                          */
 /* ====================================================================== */
 
+function mapNetworkDevice(v: unknown): NetworkDevice | null {
+  const device = asDict(v);
+  return str(device.id) ? { id: str(device.id), name: str(device.name), connected: device.connected === true } : null;
+}
+
 function mapEnvironment(inv: Dict): Environment {
   const { type, hypervisor } = envTypeOf(str(inv.type), inv.via_ssh === true);
   const conn = asDict(inv.connection);
@@ -537,6 +545,7 @@ function mapEnvironment(inv: Dict): Environment {
     endpoint: str(inv.endpoint) || str(inv.address) || str(conn.endpoint) || str(conn.address),
     port: conn.port === undefined || conn.port === null ? undefined : num(conn.port),
     ...(type === "esxi-ssh" ? { sshPort: num(conn.ssh_port) || 22 } : {}),
+    device: mapNetworkDevice(inv.via_agent),
     protocol: conn.protocol === "https" || conn.protocol === "http" ? conn.protocol : undefined,
     insecure: Boolean(conn.insecure),
     connected: str(inv.status) === "available",
@@ -572,7 +581,7 @@ function vsphereApiOf(v: unknown): VsphereApi | null {
 }
 
 function vsphereSourceOf(v: unknown): VsphereSettingSource | undefined {
-  return v === "job" || v === "hypervisor" || v === "global" || v === "vddk_directory" ? v : undefined;
+  return v === "job" || v === "hypervisor" || v === "global" || v === "vddk_directory" || v === "device" ? v : undefined;
 }
 
 function mapEnvironmentVsphere(inv: Dict): EnvironmentVsphereAccess {
@@ -1366,8 +1375,10 @@ function mapRepository(r: Dict): Repository {
             username: strOrNull(r.username),
             hostUsername: strOrNull(r.host_username),
             smb2: str(r.smb_version) === "2",
+            agentId: strOrNull(asDict(r.via_agent).id),
           }
         : null,
+    device: mapNetworkDevice(r.via_agent),
     mountedByAppliance: str(r.type) === "smb" && asDict(r.metadata).managed_mount === true,
     isDefault: r.default === true,
     isInitial: r.initial === true,
@@ -2046,6 +2057,7 @@ export async function createEnvironment(input: CreateEnvironmentInput): Promise<
   if (input.port) body.port = input.port;
   if (input.sshPort) body.ssh_port = input.sshPort;
   if (input.protocol) body.protocol = input.protocol;
+  if (input.agentId) body.agent_id = input.agentId;
   return mapEnvironment(asDict(await request<Dict>("/inventories", { method: "POST", body: JSON.stringify(body) })));
 }
 
@@ -2055,6 +2067,8 @@ export interface EnvironmentPatch {
   endpoint?: string;
   port?: number;
   sshPort?: number;
+  /** The device to reach it through; empty for none. */
+  agentId?: string;
   protocol?: WinrmProtocol;
   username?: string;
   password?: string;
@@ -2073,6 +2087,7 @@ export async function patchEnvironment(id: string, patch: EnvironmentPatch): Pro
   if (patch.port !== undefined) body.port = patch.port;
   if (patch.sshPort !== undefined) body.ssh_port = patch.sshPort;
   if (patch.protocol !== undefined) body.protocol = patch.protocol;
+  if (patch.agentId !== undefined) body.agent_id = patch.agentId;
   if (patch.username !== undefined) body.username = patch.username;
   if (patch.password !== undefined) body.password = patch.password;
   if (patch.insecure !== undefined) body.insecure = patch.insecure;
@@ -3455,12 +3470,14 @@ export interface RepositoryPatch {
 
 /** An SMB repository's share as the appliance takes it: its server, share,
  *  username and password fields, where an empty username removes the account
- *  (only vSphere jobs then use the share). The password goes only when one
- *  was typed, so an edit that leaves it blank keeps the stored one. */
+ *  (only vSphere jobs then use the share) and an empty `agent_id` the device
+ *  it is reached through. The password goes only when one was typed, so an
+ *  edit that leaves it blank keeps the stored one. */
 function shareWireFields(share: RepositoryShareInput): Dict {
   const fields: Dict = { server: share.server, share: share.share, username: share.username ?? "" };
   if (share.password) fields.password = share.password;
   if (share.smb2 !== undefined) fields.smb_version = share.smb2 ? "2" : "3";
+  if (share.agentId !== undefined) fields.agent_id = share.agentId ?? "";
   return fields;
 }
 
@@ -5180,6 +5197,8 @@ function mapAgent(raw: unknown): WindowsAgent {
     agentVersion: str(a.agent_version),
     // An appliance that does not say it yet: nothing to warn about.
     followsCertificate: a.follows_certificate !== false,
+    reachesNetwork: a.reaches_network === true,
+    connected: a.connected === true,
     address: str(a.address),
     volumes: (Array.isArray(a.volumes) ? a.volumes : []).map((v) => {
       const d = asDict(v);
@@ -5201,6 +5220,43 @@ function mapAgent(raw: unknown): WindowsAgent {
 export async function listAgents(): Promise<WindowsAgent[]> {
   const res = asDict(await request<Dict>("/agents"));
   return (Array.isArray(res.items) ? res.items : []).map(mapAgent);
+}
+
+function networkPlaceBody(place: NetworkPlace): string {
+  return JSON.stringify({
+    path: place.path,
+    ...(place.username && { username: place.username, password: place.password ?? "" }),
+  });
+}
+
+/** What a machine sees in its network at a place: file servers, shares or
+ *  folders (`POST /agents/{id}/network`). */
+export async function browseAgentNetwork(agentId: string, place: NetworkPlace): Promise<NetworkEntry[]> {
+  const res = asDict(
+    await request<Dict>(`/agents/${encodeURIComponent(agentId)}/network`, {
+      method: "POST",
+      body: networkPlaceBody(place),
+    }),
+  );
+  return (Array.isArray(res.entries) ? res.entries : []).map((item) => {
+    const entry = asDict(item);
+    const kind = str(entry.kind);
+    return {
+      name: str(entry.name),
+      kind: kind === "server" || kind === "share" ? kind : "folder",
+      path: str(entry.path),
+      address: strOrNull(entry.address),
+      comment: strOrNull(entry.comment),
+    };
+  });
+}
+
+/** Makes a folder in a share of a machine's network (`POST /agents/{id}/network/folders`). */
+export async function createAgentNetworkFolder(agentId: string, place: NetworkPlace): Promise<void> {
+  await request<Dict>(`/agents/${encodeURIComponent(agentId)}/network/folders`, {
+    method: "POST",
+    body: networkPlaceBody(place),
+  });
 }
 
 /** A registration token with the install command that uses it (`POST /agents/registration-tokens`). */

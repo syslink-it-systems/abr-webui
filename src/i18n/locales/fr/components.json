@@ -1,4 +1,11 @@
 {
+  "devicePicker": {
+    "label": "Accessible via",
+    "direct": "Directement depuis ce serveur",
+    "notConnected": "{{name}} n’est pas connecté pour le moment. Son réseau sera de nouveau accessible une fois l’appareil allumé et en ligne.",
+    "offline": "{{name}} (non connecté)",
+    "tooOld": "{{name}} (agent à mettre à jour vers 1.5.0)"
+  },
   "dataTable": {
     "range": "{{start}}–{{end}} sur {{total}}",
     "selected_one": "{{count}} sélectionné",

@@ -9,6 +9,7 @@ import {
   Loader2,
   Lock,
   LockKeyhole,
+  Monitor,
   RefreshCw,
   RestorePoint,
   ServerCog,
@@ -219,6 +220,14 @@ function RepositoryDetailBody({
                   : repo.share.username
                     ? t("detail.hypervShareAccount", { account: repo.share.username })
                     : t("detail.hypervShareNoAccount")}
+              </span>
+            </Field>
+          )}
+
+          {repo.device && (
+            <Field icon={Monitor} label={t("detail.device")}>
+              <span className={cn("text-xs", repo.device.connected ? "text-foreground" : "text-warning-text")}>
+                {repo.device.connected ? repo.device.name : t("device.offline", { name: repo.device.name })}
               </span>
             </Field>
           )}
