@@ -23,6 +23,8 @@ export interface Environment {
   port?: number;
   /** VMware Standalone - SSH only: the port snapshots and restores go over. */
   sshPort?: number;
+  /** The device in its network the appliance reaches it through, if any. */
+  device?: NetworkDevice | null;
   /** Hyper-V only; unset until an environment registered before the setting
    *  existed has been reached once. */
   protocol?: WinrmProtocol;
@@ -47,8 +49,9 @@ export type VsphereApi = "vddk" | "soap";
 
 /** Where a value in effect comes from: set for the job, set for the environment,
  *  the server-wide default (Settings → VMware), or — for the VDDK library only —
- *  the VDDK directory's `lib64/libvixDiskLib.so` when nothing names a library. */
-export type VsphereSettingSource = "job" | "hypervisor" | "global" | "vddk_directory";
+ *  the VDDK directory's `lib64/libvixDiskLib.so` when nothing names a library. "device": only this goes
+ *  through the device the environment is reached through. */
+export type VsphereSettingSource = "job" | "hypervisor" | "global" | "vddk_directory" | "device";
 
 /** An environment's own API and VDDK library (null/"inherit" = the server-wide
  *  one), and what its sessions use now. */
@@ -126,6 +129,8 @@ export interface CreateEnvironmentInput {
   port?: number;
   /** VMware Standalone - SSH only. */
   sshPort?: number;
+  /** The device (Windows agent) in its network to reach it through; absent when the appliance reaches it itself. */
+  agentId?: string;
   /** Hyper-V only; the appliance defaults to HTTPS. */
   protocol?: WinrmProtocol;
   username: string;
@@ -1523,7 +1528,7 @@ export interface Repository {
    *  for a `shared` local repository, the one the appliance made for `path`. */
   share?: RepositoryShare | null;
   /** The device through which the appliance reaches that share, when it does not itself. */
-  device?: RepositoryDevice | null;
+  device?: NetworkDevice | null;
   /** An SMB repository whose share the appliance mounts itself
    *  (`metadata.managed_mount`): added without a path, it needs an account. */
   mountedByAppliance?: boolean;
@@ -1586,9 +1591,9 @@ export interface RepositoryShare {
   agentId?: string | null;
 }
 
-/** The device through which the appliance reaches a repository
- *  (`via_agent`). While it is off, the repository is unavailable. */
-export interface RepositoryDevice {
+/** The device (Windows agent) through which the appliance reaches a repository
+ *  or an environment (`via_agent`). While it is off, that is unavailable. */
+export interface NetworkDevice {
   id: string;
   name: string;
   connected: boolean;

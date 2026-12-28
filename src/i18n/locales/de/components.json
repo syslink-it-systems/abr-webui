@@ -1,4 +1,11 @@
 {
+  "devicePicker": {
+    "label": "Erreichbar über",
+    "direct": "Direkt von diesem Server",
+    "notConnected": "{{name}} ist gerade nicht verbunden. Die Freigabe ist erst wieder erreichbar, wenn das Gerät eingeschaltet und online ist.",
+    "offline": "{{name}} (nicht verbunden)",
+    "tooOld": "{{name}} (Agent-Update auf 1.5.0 nötig)"
+  },
   "dataTable": {
     "range": "{{start}}–{{end}} von {{total}}",
     "selected_one": "{{count}} ausgewählt",

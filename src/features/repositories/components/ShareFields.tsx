@@ -3,16 +3,15 @@
 
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { FolderOpen, LockKeyhole, Monitor, Network } from "@/lib/icons";
+import { FolderOpen, LockKeyhole, Network } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useAgents } from "@/features/inventory/components/WindowsAgents";
+import { DevicePicker } from "@/features/inventory/components/DevicePicker";
 import { cn } from "@/lib/utils";
-import type { RepositoryDevice, RepositoryShare } from "@/types";
+import type { NetworkDevice, RepositoryShare } from "@/types";
 import { NetworkBrowseDialog } from "./NetworkBrowseDialog";
 import { placeParts, shareDraftProblem, type ShareDraft } from "./share";
 
@@ -48,7 +47,7 @@ export function ShareFields({
   /** The share already saved, whose password an empty field keeps. */
   saved?: RepositoryShare | null;
   /** The device the saved share is reached through. */
-  savedDevice?: RepositoryDevice | null;
+  savedDevice?: NetworkDevice | null;
   /** The appliance mounts the share itself, which takes an account, and may go through a device. */
   accountRequired?: boolean;
   disabled?: boolean;
@@ -250,8 +249,6 @@ export function ShareFields({
   );
 }
 
-const DIRECT = "direct";
-
 /** How the appliance reaches the share: itself, or through a device in its network, whose network can be browsed. */
 function DeviceSelect({
   id,
@@ -263,96 +260,57 @@ function DeviceSelect({
   id: string;
   draft: ShareDraft;
   onChange: (next: ShareDraft) => void;
-  savedDevice?: RepositoryDevice | null;
+  savedDevice?: NetworkDevice | null;
   disabled: boolean;
 }) {
   const { t } = useTranslation("repositories");
-  const { data: agents = [], error } = useAgents();
   const [browsing, setBrowsing] = useState(false);
-  const chosen = agents.find((agent) => agent.id === draft.agentId);
-  // A device that is not in the list (any more) still shows as the one in use
-  const unlisted = draft.agentId && !chosen ? savedDevice : null;
-  const name = chosen?.hostname ?? unlisted?.name ?? draft.agentId;
-  const connected = chosen?.connected ?? unlisted?.connected ?? false;
   const start = draft.unc.trim();
 
   return (
-    <div className="space-y-1.5 border-b border-border pb-3">
-      <Label htmlFor={id} className="flex items-center gap-1.5 text-xs font-medium">
-        <Monitor className="h-3.5 w-3.5 text-muted-foreground" />
-        {t("share.device.label")}
-      </Label>
-      <div className="flex gap-2">
-        <Select
-          value={draft.agentId || DIRECT}
-          disabled={disabled}
-          onValueChange={(value) =>
-            onChange(
-              value === DIRECT
-                ? { ...draft, agentId: "" }
-                : { ...draft, agentId: value, hostUsername: "", hostPassword: "" },
-            )
-          }
-        >
-          <SelectTrigger id={id} className="min-w-0 flex-1">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value={DIRECT}>{t("share.device.direct")}</SelectItem>
-            {unlisted && <SelectItem value={unlisted.id}>{unlisted.name}</SelectItem>}
-            {agents.map((agent) => (
-              <SelectItem
-                key={agent.id}
-                value={agent.id}
-                disabled={agent.id !== draft.agentId && !(agent.reachesNetwork && agent.connected)}
-              >
-                {agent.reachesNetwork
-                  ? agent.connected
-                    ? agent.hostname
-                    : t("share.device.offline", { name: agent.hostname })
-                  : t("share.device.tooOld", { name: agent.hostname })}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {draft.agentId && (
-          <Button type="button" variant="outline" disabled={disabled || !connected} onClick={() => setBrowsing(true)}>
-            <FolderOpen className="h-4 w-4" />
-            {t("share.device.browse")}
-          </Button>
+    <div className="border-b border-border pb-3">
+      <DevicePicker
+        id={id}
+        value={draft.agentId}
+        saved={savedDevice}
+        disabled={disabled}
+        onChange={(agentId) =>
+          onChange(agentId ? { ...draft, agentId, hostUsername: "", hostPassword: "" } : { ...draft, agentId })
+        }
+        hint={t("share.device.hint")}
+        hintChosen={(name) => t("share.device.hintChosen", { name })}
+        action={(device) => (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={disabled || !device.connected}
+              onClick={() => setBrowsing(true)}
+            >
+              <FolderOpen className="h-4 w-4" />
+              {t("share.device.browse")}
+            </Button>
+            <NetworkBrowseDialog
+              open={browsing}
+              onOpenChange={setBrowsing}
+              device={device}
+              start={{
+                path: start ? `\\\\${placeParts(start).join("\\")}` : "",
+                username: draft.username.trim(),
+                password: draft.password,
+              }}
+              onChoose={(place) =>
+                onChange({
+                  ...draft,
+                  unc: place.path,
+                  username: place.username || draft.username,
+                  password: place.password || draft.password,
+                })
+              }
+            />
+          </>
         )}
-      </div>
-      <p className="text-[11px] leading-relaxed text-muted-foreground">
-        {error ? (
-          <span className="text-danger">{(error as Error).message}</span>
-        ) : draft.agentId && !connected ? (
-          <span className="text-warning-text">{t("share.device.notConnected", { name })}</span>
-        ) : draft.agentId ? (
-          t("share.device.hintChosen", { name })
-        ) : (
-          t("share.device.hint")
-        )}
-      </p>
-      {draft.agentId && (
-        <NetworkBrowseDialog
-          open={browsing}
-          onOpenChange={setBrowsing}
-          device={{ id: draft.agentId, name }}
-          start={{
-            path: start ? `\\\\${placeParts(start).join("\\")}` : "",
-            username: draft.username.trim(),
-            password: draft.password,
-          }}
-          onChoose={(place) =>
-            onChange({
-              ...draft,
-              unc: place.path,
-              username: place.username || draft.username,
-              password: place.password || draft.password,
-            })
-          }
-        />
-      )}
+      />
     </div>
   );
 }

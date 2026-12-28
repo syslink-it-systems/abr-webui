@@ -523,14 +523,9 @@
       }
     },
     "device": {
-      "label": "Accesible a través de",
-      "direct": "Directamente desde este servidor",
       "browse": "Examinar",
       "hint": "Si el NAS o servidor de archivos está en una red que este servidor no alcanza, por ejemplo porque está en Internet: elija un dispositivo Windows con el agente en esa red. No necesita puertos abiertos.",
-      "hintChosen": "El servidor alcanza el recurso a través de {{name}}. El dispositivo debe estar encendido durante las copias y restauraciones; lo mejor es uno que esté siempre en marcha.",
-      "notConnected": "{{name}} no está conectado ahora. El recurso volverá a estar accesible cuando el dispositivo esté encendido y en línea.",
-      "offline": "{{name}} (no conectado)",
-      "tooOld": "{{name}} (el agente debe actualizarse a 1.5.0)"
+      "hintChosen": "El servidor alcanza el recurso a través de {{name}}. El dispositivo debe estar encendido durante las copias y restauraciones; lo mejor es uno que esté siempre en marcha."
     }
   },
   "default": {

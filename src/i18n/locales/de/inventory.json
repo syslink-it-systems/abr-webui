@@ -128,6 +128,9 @@
     "machines_other": "Maschinen"
   },
   "estate": {
+    "device": "über {{name}}",
+    "deviceConnected": "Erreicht über das Gerät {{name}}",
+    "deviceOffline": "Erreicht über das Gerät {{name}}, das gerade nicht verbunden ist",
     "navigator": "Bestandsnavigator",
     "agentConnected": "Agent verbunden",
     "agentPrefix": "Agent ",
@@ -380,6 +383,10 @@
     }
   },
   "addEnvironment": {
+    "device": {
+      "hint": "Wenn der Hypervisor in einem Netzwerk steht, das dieser Server nicht erreicht, etwa weil der Server im Internet steht: Wählen Sie ein Windows-Gerät mit dem Agent in diesem Netzwerk. Es braucht keine offenen Ports.",
+      "hintChosen": "Der Server erreicht den Hypervisor über {{name}}. Die Adresse ist die in diesem Netzwerk. Das Gerät muss während Sicherungen und Wiederherstellungen eingeschaltet sein, am besten eines, das immer läuft."
+    },
     "title": "Umgebung hinzufügen",
     "platformLabel": "Plattform",
     "type": {
@@ -468,6 +475,7 @@
     "usernameLabel": "Benutzername",
     "skipTlsHint": "Selbstsignierte Zertifikate akzeptieren (in Laborumgebungen üblich).",
     "proxmox": {
+      "deviceNeedsPassword": "Die Knoten lassen diesen Server nur von der bisherigen Adresse zu. Geben Sie das root-Passwort ein, damit der Cluster über das neue Gerät erneut eingerichtet wird.",
       "passwordLabel": "Root-Passwort (root@pam)",
       "passwordPlaceholder": "Leer lassen, um den Zugang von SYS-PROTECT zu behalten",
       "passwordHint": "SYS-PROTECT erreicht den Cluster mit eigenem SSH-Schlüssel und API-Token, nicht mit einem Passwort. Geben Sie das Root-Passwort nur ein, um den Cluster erneut einzurichten, etwa nachdem sein Token oder Schlüssel entfernt wurde.",

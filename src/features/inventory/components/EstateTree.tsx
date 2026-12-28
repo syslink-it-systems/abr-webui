@@ -326,6 +326,18 @@ function BranchRow({
             </span>
           )}
         </div>
+        {node.kind === "datacenter" && env?.device && (
+          <div
+            className={cn(
+              "truncate text-[11px] leading-4",
+              env.device.connected ? "text-muted-foreground" : "text-warning-text",
+            )}
+            title={t(env.device.connected ? "estate.deviceConnected" : "estate.deviceOffline", { name: env.device.name })}
+            data-testid="estate-device"
+          >
+            {t("estate.device", { name: env.device.name })}
+          </div>
+        )}
         {/* A line of its own: the tree is narrow, and beside the name the
             version would leave neither readable (ABR-794). */}
         {node.kind === "host" && node.componentVersion && (

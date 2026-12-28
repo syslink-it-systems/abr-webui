@@ -523,14 +523,9 @@
       }
     },
     "device": {
-      "label": "Erreichbar über",
-      "direct": "Direkt von diesem Server",
       "browse": "Durchsuchen",
       "hint": "Steht das NAS oder der Dateiserver in einem Netzwerk, das dieser Server nicht erreicht, etwa weil er im Internet steht: Wählen Sie ein Windows-Gerät mit Agent in diesem Netzwerk. Es braucht keine offenen Ports.",
-      "hintChosen": "Der Server erreicht die Freigabe über {{name}}. Das Gerät muss eingeschaltet sein, wenn gesichert oder wiederhergestellt wird; am besten eignet sich eines, das immer läuft.",
-      "notConnected": "{{name}} ist gerade nicht verbunden. Die Freigabe ist erst wieder erreichbar, wenn das Gerät eingeschaltet und online ist.",
-      "offline": "{{name}} (nicht verbunden)",
-      "tooOld": "{{name}} (Agent-Update auf 1.5.0 nötig)"
+      "hintChosen": "Der Server erreicht die Freigabe über {{name}}. Das Gerät muss eingeschaltet sein, wenn gesichert oder wiederhergestellt wird; am besten eignet sich eines, das immer läuft."
     }
   },
   "default": {

@@ -25,6 +25,9 @@ All notable changes to the AltaStor WebUI are documented in this file.
 - The built console comes with the licenses of the npm packages and fonts in it, `THIRD-PARTY-NOTICES.txt`.
 
 ### Added
+- Add and Edit environment have "Reached through" as well: a vCenter, ESXi host, Hyper-V host or Proxmox VE cluster in a
+  network the server does not reach is discovered, backed up and restored through a Windows device with the agent there.
+  The inventory tree names the device under the environment, in amber while it is not connected.
 - An SMB / CIFS share can be reached through a device: for a NAS or file server in a network the server does not reach,
   such as when the server is on the internet, a Windows machine with the agent there is the way to it. "Browse" looks
   through that machine's network for the file server, share and folder, signs in where it is asked to, and makes a new

@@ -130,7 +130,8 @@
       "job": "set for the job",
       "hypervisor": "set for the environment",
       "global": "server-wide default",
-      "vddk_directory": "VDDK directory (fallback)"
+      "vddk_directory": "VDDK directory (fallback)",
+      "device": "as the environment is reached through a device"
     },
     "diskAccess": "Disk access",
     "apiLabel": "API",

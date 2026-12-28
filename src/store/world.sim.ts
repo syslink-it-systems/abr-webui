@@ -1296,6 +1296,7 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
         endpoint: input.endpoint,
         port: input.port,
         sshPort: input.sshPort,
+        device: simAgents.device(input.agentId),
         protocol: input.type === "hyperv" ? (input.protocol ?? "https") : undefined,
         insecure: Boolean(input.insecure),
         connected: true,
@@ -1323,6 +1324,7 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
                 ...(patch.endpoint !== undefined && { endpoint: patch.endpoint }),
                 ...(patch.port !== undefined && { port: patch.port }),
                 ...(patch.protocol !== undefined && { protocol: patch.protocol }),
+                ...(patch.agentId !== undefined && { device: simAgents.device(patch.agentId) }),
                 ...(patch.insecure !== undefined && { insecure: patch.insecure }),
                 ...(e.vsphere &&
                   (patch.vsphereApi !== undefined || patch.vddkLibrary !== undefined) && {

@@ -117,7 +117,8 @@
       "job": "definido para el trabajo",
       "hypervisor": "definido para el entorno",
       "global": "valor predeterminado del servidor",
-      "vddk_directory": "directorio VDDK (alternativa)"
+      "vddk_directory": "directorio VDDK (alternativa)",
+      "device": "porque se llega al entorno a través de un dispositivo"
     },
     "diskAccess": "Acceso a los discos",
     "apiLabel": "API",

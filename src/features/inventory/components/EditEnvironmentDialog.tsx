@@ -31,6 +31,7 @@ import { useCan } from "@/store/permissions";
 import { useWorldStore } from "@/store/world";
 import type { EnvironmentEdit } from "@/store/world.types";
 import type { Environment, WinrmProtocol } from "@/types";
+import { DevicePicker } from "./DevicePicker";
 import { DEFAULT_SSH_PORT, isValidEnvironmentAddress, PVE_API_PORT, PveSetupNote } from "./AddEnvironmentDialog";
 import {
   DEFAULT_WINRM_PROTOCOL,
@@ -84,6 +85,7 @@ function EditEnvironmentForm({ environment, onClose }: { environment: Environmen
   const [port, setPort] = useState(String(environment.port ?? defaultPort(environment)));
   const [sshPort, setSshPort] = useState(String(environment.sshPort ?? DEFAULT_SSH_PORT));
   const [protocol, setProtocol] = useState<WinrmProtocol | undefined>(environment.protocol);
+  const [agentId, setAgentId] = useState(environment.device?.id ?? "");
   const [insecure, setInsecure] = useState(Boolean(environment.insecure));
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -111,6 +113,7 @@ function EditEnvironmentForm({ environment, onClose }: { environment: Environmen
     setPort(String(environment.port ?? defaultPort(environment)));
     setSshPort(String(environment.sshPort ?? DEFAULT_SSH_PORT));
     setProtocol(environment.protocol);
+    setAgentId(environment.device?.id ?? "");
     setInsecure(Boolean(environment.insecure));
     setUsername("");
     setPassword("");
@@ -154,6 +157,7 @@ function EditEnvironmentForm({ environment, onClose }: { environment: Environmen
     if (portNum !== (environment.port ?? defaultPort(environment))) patch.port = portNum;
     if (isEsxiSsh && sshPortNum !== (environment.sshPort ?? DEFAULT_SSH_PORT)) patch.sshPort = sshPortNum;
     if (isHyperV && protocol && protocol !== environment.protocol) patch.protocol = protocol;
+    if (agentId !== (environment.device?.id ?? "")) patch.agentId = agentId;
     if (insecure !== Boolean(environment.insecure)) patch.insecure = insecure;
     if (username.trim() !== "") patch.username = username.trim();
     if (password !== "") patch.password = password;
@@ -227,6 +231,21 @@ function EditEnvironmentForm({ environment, onClose }: { environment: Environmen
             autoFocus
           />
           {nameErrorKey && <p className="text-xs text-danger">{tCommon(nameErrorKey)}</p>}
+        </div>
+
+        <div className="space-y-1.5">
+          <DevicePicker
+            id="edit-env-device"
+            value={agentId}
+            saved={environment.device}
+            onChange={setAgentId}
+            hint={t("addEnvironment.device.hint")}
+            hintChosen={(chosen) => t("addEnvironment.device.hintChosen", { name: chosen })}
+          />
+          {/* The nodes take the appliance's SSH key only from the address it came from at the setup. */}
+          {isPve && agentId !== (environment.device?.id ?? "") && password === "" && (
+            <p className="text-xs text-warning-text">{t("editEnvironment.proxmox.deviceNeedsPassword")}</p>
+          )}
         </div>
 
         <div className={cn("grid gap-3", isHyperV || isEsxiSsh ? "sm:grid-cols-[1fr_6.5rem_6rem]" : "sm:grid-cols-[1fr_7rem]")}>

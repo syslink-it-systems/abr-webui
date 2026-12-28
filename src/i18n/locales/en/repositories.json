@@ -523,14 +523,9 @@
       }
     },
     "device": {
-      "label": "Reached through",
-      "direct": "Directly from this server",
       "browse": "Browse",
       "hint": "When the NAS or file server is in a network this server does not reach, such as when the server is on the internet: choose a Windows device with the agent in that network. It needs no open ports.",
-      "hintChosen": "The server reaches the share through {{name}}. The device must be on during backups and restores; one that always runs is best.",
-      "notConnected": "{{name}} is not connected right now. The share can be reached again once the device is on and online.",
-      "offline": "{{name}} (not connected)",
-      "tooOld": "{{name}} (agent needs an update to 1.5.0)"
+      "hintChosen": "The server reaches the share through {{name}}. The device must be on during backups and restores; one that always runs is best."
     }
   },
   "default": {

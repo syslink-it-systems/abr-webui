@@ -128,6 +128,9 @@
     "machines_other": "machines"
   },
   "estate": {
+    "device": "via {{name}}",
+    "deviceConnected": "Atteint via l’appareil {{name}}",
+    "deviceOffline": "Atteint via l’appareil {{name}}, qui n’est pas connecté actuellement",
     "navigator": "Navigateur de parc",
     "agentConnected": "Agent connecté",
     "agentPrefix": "Agent ",
@@ -380,6 +383,10 @@
     }
   },
   "addEnvironment": {
+    "device": {
+      "hint": "Lorsque l’hyperviseur est dans un réseau que ce serveur n’atteint pas, par exemple si le serveur est sur Internet : choisissez un appareil Windows avec l’agent dans ce réseau. Aucun port ouvert n’est nécessaire.",
+      "hintChosen": "Le serveur atteint l’hyperviseur via {{name}}. L’adresse est celle de ce réseau. L’appareil doit être allumé pendant les sauvegardes et les restaurations ; le mieux est un appareil toujours en marche."
+    },
     "title": "Ajouter un environnement",
     "platformLabel": "Plateforme",
     "type": {
@@ -468,6 +475,7 @@
     "usernameLabel": "Nom d’utilisateur",
     "skipTlsHint": "Accepte les certificats auto-signés (courant en laboratoire).",
     "proxmox": {
+      "deviceNeedsPassword": "Les nœuds n’acceptent ce serveur que depuis l’adresse précédente. Saisissez le mot de passe de root pour configurer de nouveau le cluster via le nouvel appareil.",
       "passwordLabel": "Mot de passe root (root@pam)",
       "passwordPlaceholder": "Laisser vide pour conserver l’accès de SYS-PROTECT",
       "passwordHint": "SYS-PROTECT accède au cluster avec sa propre clé SSH et son jeton d’API, pas avec un mot de passe. Saisissez le mot de passe root uniquement pour reconfigurer le cluster, par exemple après la suppression de son jeton ou de sa clé.",

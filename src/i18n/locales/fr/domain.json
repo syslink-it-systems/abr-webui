@@ -117,7 +117,8 @@
       "job": "défini pour la tâche",
       "hypervisor": "défini pour l’environnement",
       "global": "valeur par défaut du serveur",
-      "vddk_directory": "répertoire VDDK (repli)"
+      "vddk_directory": "répertoire VDDK (repli)",
+      "device": "car l’environnement est atteint via un appareil"
     },
     "diskAccess": "Accès aux disques",
     "apiLabel": "API",

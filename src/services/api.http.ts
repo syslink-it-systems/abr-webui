@@ -145,6 +145,7 @@ import type {
   HistoryUpdateResult,
   WinrmProtocol,
   WindowsAgent,
+  NetworkDevice,
   NetworkEntry,
   NetworkPlace,
   AgentBackupPoint,
@@ -526,6 +527,11 @@ function friendlyError(msg: string): string {
 /* Mappers: orchestrator record  →  domain entity                          */
 /* ====================================================================== */
 
+function mapNetworkDevice(v: unknown): NetworkDevice | null {
+  const device = asDict(v);
+  return str(device.id) ? { id: str(device.id), name: str(device.name), connected: device.connected === true } : null;
+}
+
 function mapEnvironment(inv: Dict): Environment {
   const { type, hypervisor } = envTypeOf(str(inv.type), inv.via_ssh === true);
   const conn = asDict(inv.connection);
@@ -539,6 +545,7 @@ function mapEnvironment(inv: Dict): Environment {
     endpoint: str(inv.endpoint) || str(inv.address) || str(conn.endpoint) || str(conn.address),
     port: conn.port === undefined || conn.port === null ? undefined : num(conn.port),
     ...(type === "esxi-ssh" ? { sshPort: num(conn.ssh_port) || 22 } : {}),
+    device: mapNetworkDevice(inv.via_agent),
     protocol: conn.protocol === "https" || conn.protocol === "http" ? conn.protocol : undefined,
     insecure: Boolean(conn.insecure),
     connected: str(inv.status) === "available",
@@ -574,7 +581,7 @@ function vsphereApiOf(v: unknown): VsphereApi | null {
 }
 
 function vsphereSourceOf(v: unknown): VsphereSettingSource | undefined {
-  return v === "job" || v === "hypervisor" || v === "global" || v === "vddk_directory" ? v : undefined;
+  return v === "job" || v === "hypervisor" || v === "global" || v === "vddk_directory" || v === "device" ? v : undefined;
 }
 
 function mapEnvironmentVsphere(inv: Dict): EnvironmentVsphereAccess {
@@ -1371,13 +1378,7 @@ function mapRepository(r: Dict): Repository {
             agentId: strOrNull(asDict(r.via_agent).id),
           }
         : null,
-    device: r.via_agent
-      ? {
-          id: str(asDict(r.via_agent).id),
-          name: str(asDict(r.via_agent).name),
-          connected: asDict(r.via_agent).connected === true,
-        }
-      : null,
+    device: mapNetworkDevice(r.via_agent),
     mountedByAppliance: str(r.type) === "smb" && asDict(r.metadata).managed_mount === true,
     isDefault: r.default === true,
     isInitial: r.initial === true,
@@ -2056,6 +2057,7 @@ export async function createEnvironment(input: CreateEnvironmentInput): Promise<
   if (input.port) body.port = input.port;
   if (input.sshPort) body.ssh_port = input.sshPort;
   if (input.protocol) body.protocol = input.protocol;
+  if (input.agentId) body.agent_id = input.agentId;
   return mapEnvironment(asDict(await request<Dict>("/inventories", { method: "POST", body: JSON.stringify(body) })));
 }
 
@@ -2065,6 +2067,8 @@ export interface EnvironmentPatch {
   endpoint?: string;
   port?: number;
   sshPort?: number;
+  /** The device to reach it through; empty for none. */
+  agentId?: string;
   protocol?: WinrmProtocol;
   username?: string;
   password?: string;
@@ -2083,6 +2087,7 @@ export async function patchEnvironment(id: string, patch: EnvironmentPatch): Pro
   if (patch.port !== undefined) body.port = patch.port;
   if (patch.sshPort !== undefined) body.ssh_port = patch.sshPort;
   if (patch.protocol !== undefined) body.protocol = patch.protocol;
+  if (patch.agentId !== undefined) body.agent_id = patch.agentId;
   if (patch.username !== undefined) body.username = patch.username;
   if (patch.password !== undefined) body.password = patch.password;
   if (patch.insecure !== undefined) body.insecure = patch.insecure;

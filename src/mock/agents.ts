@@ -12,7 +12,7 @@ import type {
   NetworkEntry,
   NetworkPlace,
   Repository,
-  RepositoryDevice,
+  NetworkDevice,
   WindowsAgent,
 } from "@/types";
 import { nextRun, plainSchedule } from "./inventoryBackups";
@@ -129,7 +129,7 @@ export function createSimAgents() {
       const now = new Date().toISOString();
       return agents.map((a) => (a.status === "online" ? { ...a, lastSeenAt: now } : a));
     },
-    device(id: string | null | undefined): RepositoryDevice | null {
+    device(id: string | null | undefined): NetworkDevice | null {
       const agent = agents.find((a) => a.id === id);
       return agent ? { id: agent.id, name: agent.hostname, connected: agent.connected } : null;
     },

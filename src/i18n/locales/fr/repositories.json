@@ -523,14 +523,9 @@
       }
     },
     "device": {
-      "label": "Accessible via",
-      "direct": "Directement depuis ce serveur",
       "browse": "Parcourir",
       "hint": "Si le NAS ou serveur de fichiers se trouve sur un réseau que ce serveur n’atteint pas, par exemple parce qu’il est sur Internet : choisissez un appareil Windows avec l’agent sur ce réseau. Aucun port ouvert n’est nécessaire.",
-      "hintChosen": "Le serveur atteint le partage via {{name}}. L’appareil doit être allumé pendant les sauvegardes et les restaurations ; l’idéal est un appareil toujours en marche.",
-      "notConnected": "{{name}} n’est pas connecté pour le moment. Le partage sera de nouveau accessible une fois l’appareil allumé et en ligne.",
-      "offline": "{{name}} (non connecté)",
-      "tooOld": "{{name}} (agent à mettre à jour vers 1.5.0)"
+      "hintChosen": "Le serveur atteint le partage via {{name}}. L’appareil doit être allumé pendant les sauvegardes et les restaurations ; l’idéal est un appareil toujours en marche."
     }
   },
   "default": {
