@@ -45,6 +45,10 @@ import {
 import { useWorldStore } from "@/store/world";
 import type {
   AgentRegistrationToken,
+  Directory,
+  DirectoryComputer,
+  DirectoryInput,
+  ProtectComputersInput,
   AgentTokenInfo,
   Alert,
   ApplianceSettings,
@@ -5339,3 +5343,126 @@ export async function deleteAgent(id: string): Promise<void> {
   await request<Dict>(`/agents/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
+/* ------------------- Active Directory domains ------------------- */
+
+function mapDirectory(raw: unknown): Directory {
+  const d = asDict(raw);
+  const count = (v: unknown) => (typeof v === "number" ? v : 0);
+  return {
+    id: str(d.id),
+    name: str(d.name),
+    server: str(d.server),
+    port: count(d.port),
+    security: str(d.security) === "ldaps" ? "ldaps" : "sealed",
+    username: str(d.username),
+    searchBase: str(d.search_base),
+    certificateSha256: str(d.certificate_sha256),
+    device: mapNetworkDevice(d.via_agent),
+    scannedAt: strOrNull(d.scanned_at),
+    scanError: strOrNull(d.scan_error),
+    computerCount: count(d.computer_count),
+    agentCount: count(d.agent_count),
+    truncated: d.truncated === true,
+  };
+}
+
+function mapDirectoryComputer(raw: unknown): DirectoryComputer {
+  const c = asDict(raw);
+  const kind = str(c.os_kind);
+  const agent = asDict(c.agent);
+  const install = asDict(c.install);
+  const state = str(install.state);
+  return {
+    id: str(c.id),
+    name: str(c.name),
+    folder: str(c.folder),
+    osName: str(c.os_name),
+    osKind: kind === "server" || kind === "client" || kind === "other" ? kind : "",
+    domainController: c.domain_controller === true,
+    description: str(c.description),
+    lastLogonAt: strOrNull(c.last_logon_at),
+    inactive: c.inactive === true,
+    agent: agent.id
+      ? {
+          id: str(agent.id),
+          status: str(agent.status) === "online" ? "online" : "offline",
+          agentVersion: str(agent.agent_version),
+        }
+      : null,
+    jobs: (Array.isArray(c.jobs) ? c.jobs : []).map((job) => ({ id: str(asDict(job).id), name: str(asDict(job).name) })),
+    install:
+      state === "queued" || state === "installing" || state === "waiting" || state === "failed"
+        ? { state, message: strOrNull(install.message), jobId: strOrNull(install.job_id) }
+        : null,
+  };
+}
+
+function directoryBody(input: DirectoryInput): string {
+  return JSON.stringify({
+    domain: input.domain,
+    server: input.server,
+    port: input.port,
+    security: input.security,
+    username: input.username,
+    password: input.password,
+    search_base: input.searchBase,
+    certificate_sha256: input.certificateSha256,
+    agent_id: input.agentId,
+  });
+}
+
+/** The Active Directory domains of the inventory (`GET /directories`). */
+export async function listDirectories(): Promise<Directory[]> {
+  const res = asDict(await request<Dict>("/directories"));
+  return (Array.isArray(res.items) ? res.items : []).map(mapDirectory);
+}
+
+/** Adds a domain (`POST /directories`), or changes the one with this ID (`PATCH /directories/{id}`). Either reads it first. */
+export async function saveDirectory(id: string | null, input: DirectoryInput): Promise<Directory> {
+  return mapDirectory(
+    await request<Dict>(id ? `/directories/${encodeURIComponent(id)}` : "/directories", {
+      method: id ? "PATCH" : "POST",
+      body: directoryBody(input),
+    }),
+  );
+}
+
+/** Forgets a domain; the agents of its computers, their jobs and backups stay (`DELETE /directories/{id}`). */
+export async function deleteDirectory(id: string): Promise<void> {
+  await request<Dict>(`/directories/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
+
+/** Reads the computers of a domain again (`POST /directories/{id}/rescan`). */
+export async function rescanDirectory(id: string): Promise<Directory> {
+  return mapDirectory(await request<Dict>(`/directories/${encodeURIComponent(id)}/rescan`, { method: "POST" }));
+}
+
+/** The computers the last scan of a domain found (`GET /directories/{id}/computers`). */
+export async function listDirectoryComputers(id: string): Promise<DirectoryComputer[]> {
+  const res = asDict(await request<Dict>(`/directories/${encodeURIComponent(id)}/computers`));
+  return (Array.isArray(res.items) ? res.items : []).map(mapDirectoryComputer);
+}
+
+/** Computers with an agent go into the job, on the others the agent is installed (`POST /directories/{id}/computers/protect`). */
+export async function protectDirectoryComputers(
+  id: string,
+  input: ProtectComputersInput,
+): Promise<{ addedToJob: number; installing: number }> {
+  const res = asDict(
+    await request<Dict>(`/directories/${encodeURIComponent(id)}/computers/protect`, {
+      method: "POST",
+      body: JSON.stringify({
+        computer_ids: input.computerIds,
+        job_id: input.jobId,
+        username: input.username,
+        password: input.password,
+      }),
+    }),
+  );
+  return { addedToJob: Number(res.added_to_job) || 0, installing: Number(res.installing) || 0 };
+}
+
+/** The startup script for a group policy that installs the agent (`POST /directories/startup-script`). */
+export async function downloadAgentStartupScript(): Promise<{ filename: string; blob: Blob }> {
+  return requestFile("/directories/startup-script", { method: "POST" }, "install-sys-protect-agent.ps1");
+}

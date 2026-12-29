@@ -38,6 +38,10 @@ import type {
   BackupMode,
   FileBackupJobInput,
   AgentRegistrationToken,
+  Directory,
+  DirectoryComputer,
+  DirectoryInput,
+  ProtectComputersInput,
   AgentTokenInfo,
   InventoryBackupRef,
   ConfigBackupWhich,
@@ -263,7 +267,7 @@ export type RestorePointDeleteResult =
 
 /** A configuration backup action on a repository: what it answered, or the
  *  appliance's refusal, whose `code` tells a wrong password from the rest. */
-export type ConfigBackupOutcome<T> = { ok: true; value: T } | { ok: false; message: string; code: string | null };
+export type ConfigBackupOutcome<T> = { ok: true; value: T } | { ok: false; message: string; code: string | null; details?: Record<string, unknown> };
 
 export interface CreateJobInput {
   name: string;
@@ -467,6 +471,20 @@ export interface WorldState extends WorldData {
   revokeAgentRegistrationToken(id: string): Promise<ConfigBackupOutcome<null>>;
   /** The agent's installer, sys-protect-agent.msi; with a token, one that installs and signs up with a double click. */
   downloadAgentInstaller(token?: string): Promise<ConfigBackupOutcome<{ filename: string; blob: Blob }>>;
+  /* ------- Active Directory domains; never reject ------- */
+  listDirectories(): Promise<ConfigBackupOutcome<Directory[]>>;
+  /** Add a domain (no ID) or change one; the appliance reads it before it keeps anything. */
+  saveDirectory(id: string | null, input: DirectoryInput): Promise<ConfigBackupOutcome<Directory>>;
+  deleteDirectory(id: string): Promise<ConfigBackupOutcome<null>>;
+  rescanDirectory(id: string): Promise<ConfigBackupOutcome<Directory>>;
+  listDirectoryComputers(id: string): Promise<ConfigBackupOutcome<DirectoryComputer[]>>;
+  /** Computers with an agent go into the job; on the others the agent is installed first. */
+  protectDirectoryComputers(
+    id: string,
+    input: ProtectComputersInput,
+  ): Promise<ConfigBackupOutcome<{ addedToJob: number; installing: number }>>;
+  /** The startup script for a group policy that installs the agent. */
+  downloadAgentStartupScript(): Promise<ConfigBackupOutcome<{ filename: string; blob: Blob }>>;
   /** The file servers, shares or folders a machine sees in its network. */
   browseAgentNetwork(agentId: string, place: NetworkPlace): Promise<ConfigBackupOutcome<NetworkEntry[]>>;
   createAgentNetworkFolder(agentId: string, place: NetworkPlace): Promise<ConfigBackupOutcome<null>>;
@@ -573,6 +591,13 @@ export type WorldActions = Pick<
   | "listAgentRegistrationTokens"
   | "revokeAgentRegistrationToken"
   | "downloadAgentInstaller"
+  | "listDirectories"
+  | "saveDirectory"
+  | "deleteDirectory"
+  | "rescanDirectory"
+  | "listDirectoryComputers"
+  | "protectDirectoryComputers"
+  | "downloadAgentStartupScript"
   | "browseAgentNetwork"
   | "createAgentNetworkFolder"
   | "deleteAgent"

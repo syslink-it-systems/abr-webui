@@ -4,6 +4,11 @@ All notable changes to the AltaStor WebUI are documented in this file.
 
 ## Unreleased
 
+### Added
+- Inventory lists the computers of Active Directory domains, read by the appliance itself or through a device in the
+  domain's network, and takes those chosen into a file-backup job. Where the agent is missing, the appliance installs it
+  first. A startup script installs it by group policy, for computers without remote management.
+
 ### Changed
 - The Windows agent's installer is offered as `sys-protect-agent.msi`.
 - The dot of a device that is online or running is a stronger green in the dark theme, so that it stands out from the

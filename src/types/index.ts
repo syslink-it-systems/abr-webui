@@ -2303,6 +2303,67 @@ export interface WindowsAgent {
   connected: boolean;
 }
 
+/** An Active Directory domain whose computers the appliance lists (`/directories`). */
+export interface Directory {
+  id: string;
+  name: string;
+  /** A domain controller; empty: the domain's own name leads to one. */
+  server: string;
+  port: number;
+  /** "sealed": NTLM sign-in that encrypts the connection. "ldaps": TLS. */
+  security: "sealed" | "ldaps";
+  username: string;
+  searchBase: string;
+  certificateSha256: string;
+  device: NetworkDevice | null;
+  scannedAt: string | null;
+  scanError: string | null;
+  computerCount: number;
+  agentCount: number;
+  truncated: boolean;
+}
+
+/** The settings of a domain; what a change leaves out stays. */
+export interface DirectoryInput {
+  domain?: string;
+  server?: string;
+  port?: number;
+  security?: Directory["security"];
+  username?: string;
+  password?: string;
+  searchBase?: string;
+  certificateSha256?: string;
+  /** The device the domain is reached through; empty for the appliance itself. */
+  agentId?: string;
+}
+
+export interface DirectoryComputer {
+  id: string;
+  name: string;
+  /** Its organizational unit from the top: Wien/Server. */
+  folder: string;
+  osName: string;
+  /** "other": not Windows; empty: the domain does not say. */
+  osKind: "server" | "client" | "other" | "";
+  domainController: boolean;
+  description: string;
+  lastLogonAt: string | null;
+  /** Not signed in to the domain for 60 days. */
+  inactive: boolean;
+  agent: { id: string; status: "online" | "offline"; agentVersion: string } | null;
+  jobs: { id: string; name: string }[];
+  install: { state: "queued" | "installing" | "waiting" | "failed"; message: string | null; jobId: string | null } | null;
+}
+
+/** Taking computers of a domain into the backup. */
+export interface ProtectComputersInput {
+  computerIds: string[];
+  jobId?: string;
+  /** An administrator of the computers without an agent; not stored. */
+  username?: string;
+  password?: string;
+}
+
 /** A place in a Windows machine's network (`POST /agents/{id}/network`): a
  *  file server, one of its shares, or a folder in one. */
 export interface NetworkEntry {
