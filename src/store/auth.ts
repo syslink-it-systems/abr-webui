@@ -29,6 +29,7 @@ import {
   apiErrorMessage,
   changePassword as changePasswordHttp,
   login as loginHttp,
+  loginFromPortal as loginFromPortalHttp,
   logout as logoutHttp,
   type SecondFactor,
   serverNow,
@@ -37,6 +38,7 @@ import {
   setUnauthorizedHandler,
   touchSession,
   type AuthUser,
+  type LoginResult,
   type SessionExpiry,
 } from "@/services/api.http";
 import { refreshWorld, useWorldStore } from "@/store/world";
@@ -161,6 +163,8 @@ interface AuthState {
   pending: boolean;
   error: string | null;
   login: (name: string, password: string, durationSeconds?: number, secondFactor?: SecondFactor) => Promise<boolean>;
+  /** Signs in with a ticket from the provider's portal, over any session this tab holds. */
+  loginFromPortal: (ticket: string) => Promise<boolean>;
   /** Back from asking for the code to the username and password. */
   cancelTotp: () => void;
   logout: () => Promise<void>;
@@ -182,6 +186,39 @@ if (restored) {
   // A session stored by an older console has no permissions: show nothing
   // until the first `/auth/me` says what the role allows.
   usePermissionsStore.getState().setGrants(restored.permissions ?? [], roleRef(restored.user.role));
+}
+
+/** Takes the session a sign-in answered: for the requests, for a reload, and for the pages. */
+function openSession(
+  result: LoginResult,
+  durationSeconds: number | undefined,
+  set: (state: Partial<AuthState>) => void,
+): void {
+  setAuthToken(result.token);
+  usePermissionsStore.getState().setGrants(result.permissions, roleRef(result.user.role));
+  // Asked for, or the appliance's default, which only the expiry tells.
+  const idleTimeoutSec = durationSeconds ?? idleTimeoutFromExpiry(result, serverNow());
+  writeStoredSession({
+    token: result.token,
+    expiresAt: result.expiresAt,
+    absoluteExpiresAt: result.absoluteExpiresAt,
+    idleTimeoutSec,
+    user: result.user,
+    permissions: result.permissions,
+  });
+  writeSignOutNotice(null);
+  set({
+    status: "signed-in",
+    user: result.user,
+    expiresAt: result.expiresAt,
+    absoluteExpiresAt: result.absoluteExpiresAt,
+    idleTimeoutSec,
+    signOutNotice: null,
+    mustChangePassword: result.user.passwordPolicyExempt,
+    totpRequired: false,
+    pending: false,
+    error: null,
+  });
 }
 
 export const useAuthStore = create<AuthState>((set, get) => ({
@@ -208,31 +245,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         useWorldStore.getState().mode === "live"
           ? await loginHttp(name.trim(), password, durationSeconds, secondFactor)
           : simLogin(name, password, durationSeconds);
-      setAuthToken(result.token);
-      usePermissionsStore.getState().setGrants(result.permissions, roleRef(result.user.role));
-      // Asked for, or the appliance's default, which only the expiry tells.
-      const idleTimeoutSec = durationSeconds ?? idleTimeoutFromExpiry(result, serverNow());
-      writeStoredSession({
-        token: result.token,
-        expiresAt: result.expiresAt,
-        absoluteExpiresAt: result.absoluteExpiresAt,
-        idleTimeoutSec,
-        user: result.user,
-        permissions: result.permissions,
-      });
-      writeSignOutNotice(null);
-      set({
-        status: "signed-in",
-        user: result.user,
-        expiresAt: result.expiresAt,
-        absoluteExpiresAt: result.absoluteExpiresAt,
-        idleTimeoutSec,
-        signOutNotice: null,
-        mustChangePassword: result.user.passwordPolicyExempt,
-        totpRequired: false,
-        pending: false,
-        error: null,
-      });
+      openSession(result, durationSeconds, set);
       if (result.recoveryCodesLeft !== null) {
         toast.warning(i18n.t("auth:login.recoveryCodeUsed", { count: result.recoveryCodesLeft }));
       }
@@ -254,6 +267,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         pending: false,
         error: apiErrorMessage(err) ?? demoRefusal ?? "Couldn't reach the appliance. Try again.",
       });
+      return false;
+    }
+  },
+
+  loginFromPortal: async (ticket) => {
+    set({ pending: true, error: null });
+    try {
+      openSession(await loginFromPortalHttp(ticket), undefined, set);
+      refreshWorld();
+      return true;
+    } catch (err) {
+      set({ pending: false, error: apiErrorMessage(err) ?? "Couldn't reach the appliance. Try again." });
       return false;
     }
   },
