@@ -63,11 +63,14 @@ function apiFailureMessage(err: unknown): string {
 }
 
 /** A configuration backup request, with the appliance's refusal as a value. */
+const asDetails = (details: unknown): Record<string, unknown> | undefined =>
+  details && typeof details === "object" ? (details as Record<string, unknown>) : undefined;
+
 async function configBackupOutcome<T>(send: () => Promise<T>): Promise<ConfigBackupOutcome<T>> {
   try {
     return { ok: true, value: await send() };
   } catch (err) {
-    return { ok: false, message: apiFailureMessage(err), code: err instanceof api.ApiError ? api.apiErrorCode(err) : null };
+    return { ok: false, message: apiFailureMessage(err), code: err instanceof api.ApiError ? api.apiErrorCode(err) : null, details: asDetails(api.apiErrorDetails(err)) };
   }
 }
 
@@ -1477,6 +1480,16 @@ export function createLiveDriver(handle: WorldHandle): WorldDriver {
     }),
     createAgentRegistrationToken: (validDays) => configBackupOutcome(() => api.createAgentRegistrationToken(validDays)),
     downloadAgentInstaller: (token) => configBackupOutcome(() => api.downloadAgentInstaller(token)),
+    listDirectories: () => configBackupOutcome(() => api.listDirectories()),
+    saveDirectory: (id, input) => configBackupOutcome(() => api.saveDirectory(id, input)),
+    deleteDirectory: (id) => configBackupOutcome(async () => {
+      await api.deleteDirectory(id);
+      return null;
+    }),
+    rescanDirectory: (id) => configBackupOutcome(() => api.rescanDirectory(id)),
+    listDirectoryComputers: (id) => configBackupOutcome(() => api.listDirectoryComputers(id)),
+    protectDirectoryComputers: (id, input) => configBackupOutcome(() => api.protectDirectoryComputers(id, input)),
+    downloadAgentStartupScript: () => configBackupOutcome(() => api.downloadAgentStartupScript()),
     listAgentBackups: (agentId) => configBackupOutcome(() => api.listAgentBackups(agentId)),
     browseAgentNetwork: (agentId, place) => configBackupOutcome(() => api.browseAgentNetwork(agentId, place)),
     createAgentNetworkFolder: (agentId, place) =>

@@ -52,6 +52,7 @@ import { AddEnvironmentDialog } from "./components/AddEnvironmentDialog";
 import { EditEnvironmentDialog } from "./components/EditEnvironmentDialog";
 import { DeleteEnvironmentDialog } from "./components/DeleteEnvironmentDialog";
 import { WindowsAgentsCard, useAgents } from "./components/WindowsAgents";
+import { DirectoriesCard } from "./components/Directories";
 import { AGENT_SOURCE, agentRow, rowLink, vmRow, type MachineRow } from "./machines";
 import { InventoryBackupsDialog } from "@/features/inventory-backups/InventoryBackupsDialog";
 import { buildTree, collectVmIds, type TreeNode } from "./topology";
@@ -692,7 +693,10 @@ export default function InventoryPage() {
               label={t("estate.resizeLabel")}
             />
           </Card>
-          <WindowsAgentsCard />
+          <div className="space-y-4">
+            <WindowsAgentsCard />
+            <DirectoriesCard />
+          </div>
         </div>
 
         <div className="min-w-0">

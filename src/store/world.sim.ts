@@ -25,6 +25,7 @@ import { settingsFromInput } from "@/lib/replication";
 import { jobRepositoryIds } from "@/lib/config-backup";
 import { createSimConfigBackups, DEMO_USERS, demoConfigJob, demoConfigSettings, type DemoCounts } from "@/mock/configBackups";
 import { createSimAgents, demoFileJob, demoFileSettings, demoFilesStored } from "@/mock/agents";
+import { createSimDirectories } from "@/mock/directories";
 import { createSimHistory } from "@/mock/history";
 import { ApiError } from "@/services/api.http";
 import {
@@ -473,6 +474,7 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
   const simConfigBackups = createSimConfigBackups();
   const simInventoryBackups = createSimInventoryBackups();
   const simAgents = createSimAgents();
+  const simDirectories = createSimDirectories();
   /** A group's Windows machines, with the repository and mode of their backup job. */
   const groupSettings = (
     state: Pick<WorldState, "repositories">,
@@ -2132,6 +2134,30 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
     },
     createAgentRegistrationToken: (validDays) => Promise.resolve({ ok: true, value: simAgents.token(validDays) }),
     downloadAgentInstaller: () =>
+      Promise.resolve({
+        ok: false,
+        message: "The demo has no agent installer: connect the console to a backup server.",
+        code: "agent_installer_missing",
+      }),
+    listDirectories: () => Promise.resolve({ ok: true, value: simDirectories.list() }),
+    saveDirectory: (id, input) =>
+      Promise.resolve({ ok: true, value: simDirectories.save(id, input, simAgents.device(input.agentId)) }),
+    deleteDirectory: (id) => {
+      simDirectories.remove(id);
+      return Promise.resolve({ ok: true, value: null });
+    },
+    rescanDirectory: (id) => Promise.resolve(simDirectories.rescan(id)),
+    listDirectoryComputers: () =>
+      Promise.resolve({ ok: true, value: simDirectories.computers(simAgents.list(), handle.get().jobs) }),
+    protectDirectoryComputers: async (_id, input) => {
+      const { agentIds, installing } = simDirectories.protect(input, simAgents.list());
+      const job = handle.get().jobs.find((j) => j.id === input.jobId);
+      const members = job?.fileBackup?.agents.map((agent) => agent.id) ?? [];
+      const added = agentIds.filter((agentId) => !members.includes(agentId));
+      if (job && added.length) await handle.get().updateFileBackupJob(job.id, { agentIds: [...members, ...added] });
+      return { ok: true, value: { addedToJob: job ? added.length : 0, installing } };
+    },
+    downloadAgentStartupScript: () =>
       Promise.resolve({
         ok: false,
         message: "The demo has no agent installer: connect the console to a backup server.",
