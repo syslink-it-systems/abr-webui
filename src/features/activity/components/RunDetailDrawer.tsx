@@ -334,8 +334,8 @@ function RunDetail({ session: s, jobExists, onClose }: { session: Session; jobEx
 
         {s.diskAccess && <DiskAccessFacts access={s.diskAccess} />}
 
-        {/* Per-VM breakdown */}
-        {!configRun && (
+        {/* Per-VM breakdown; none for an open restore point, whose VM is not running through anything */}
+        {!configRun && !s.openFiles && (
           <section>
             <h4 className="label-overline mb-2">
               {t("objectNouns.vm.plural")}
