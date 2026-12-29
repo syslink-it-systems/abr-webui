@@ -177,7 +177,7 @@ export function createSimAgents() {
         expiresAt: new Date(Date.now() + validDays * 86_400_000).toISOString(),
         serverUrl,
         thumbprint: null,
-        installCommand: `msiexec /i abr-agent.msi /qn SERVER="${serverUrl}" TOKEN="${token}"`,
+        installCommand: `msiexec /i sys-protect-agent.msi /qn SERVER="${serverUrl}" TOKEN="${token}"`,
         installerAvailable: false,
       };
     },

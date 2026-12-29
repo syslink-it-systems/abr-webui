@@ -3,11 +3,11 @@
 
 /**
  * The inventory source "Windows Client / Server": Windows machines backed up
- * through the AltaStor agent (abr-core doc/WindowsAgent.md).
+ * through the SYS-PROTECT agent (abr-core doc/WindowsAgent.md).
  *
  * The card lists the machines whose agents signed up. A click on its title
  * opens the download: the appliance makes a registration token and hands out
- * abr-agent.msi with itself, its certificate fingerprint and that token
+ * sys-protect-agent.msi with itself, its certificate fingerprint and that token
  * written in, so a double click on the Windows machine installs the agent and
  * signs it up. The plain MSI and its msiexec line are there for a software
  * deployment.
