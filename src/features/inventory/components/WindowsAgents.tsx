@@ -10,13 +10,13 @@
  * sys-protect-agent.msi with itself, its certificate fingerprint and that token
  * written in, so a double click on the Windows machine installs the agent and
  * signs it up. The plain MSI and its msiexec line are there for a software
- * deployment.
+ * deployment. The key button lists the tokens that still work, to revoke them.
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { Check, Copy, DatabaseBackup, Download, Loader2, Monitor, Trash2 } from "@/lib/icons";
+import { Check, Copy, DatabaseBackup, Download, KeyRound, Loader2, Monitor, Trash2 } from "@/lib/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -59,6 +59,7 @@ export function useAgents() {
 export function WindowsAgentsCard() {
   const { t } = useTranslation("inventory");
   const [downloadOpen, setDownloadOpen] = useState(false);
+  const [tokensOpen, setTokensOpen] = useState(false);
   const [removing, setRemoving] = useState<WindowsAgent | null>(null);
   const { data: agents = [], isLoading, error } = useAgents();
   const canDelete = useCan("inventory.delete");
@@ -83,17 +84,30 @@ export function WindowsAgentsCard() {
             </Hint>
           )}
         </button>
-        <Hint label={t("windowsAgents.downloadHint")}>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            className="shrink-0 text-muted-foreground"
-            aria-label={t("windowsAgents.download")}
-            onClick={() => setDownloadOpen(true)}
-          >
-            <Download className="h-4 w-4" />
-          </Button>
-        </Hint>
+        <div className="flex shrink-0 items-center">
+          <Hint label={t("windowsAgents.tokensHint")}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label={t("windowsAgents.tokens")}
+              onClick={() => setTokensOpen(true)}
+            >
+              <KeyRound className="h-4 w-4" />
+            </Button>
+          </Hint>
+          <Hint label={t("windowsAgents.downloadHint")}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              className="text-muted-foreground"
+              aria-label={t("windowsAgents.download")}
+              onClick={() => setDownloadOpen(true)}
+            >
+              <Download className="h-4 w-4" />
+            </Button>
+          </Hint>
+        </div>
       </div>
 
       <div className="p-2">
@@ -126,6 +140,7 @@ export function WindowsAgentsCard() {
       </div>
 
       <AgentDownloadDialog open={downloadOpen} onOpenChange={setDownloadOpen} />
+      <AgentTokensDialog open={tokensOpen} onOpenChange={setTokensOpen} />
       <RemoveAgentDialog agent={removing} onClose={() => setRemoving(null)} />
     </Card>
   );
@@ -352,6 +367,121 @@ export function AgentDownloadDialog({ open, onOpenChange }: { open: boolean; onO
 
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
+            {t("common:actions.close")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** The registration tokens that still work. Revoking takes effect at once and leaves signed-up agents alone. */
+function AgentTokensDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { t, i18n } = useTranslation("inventory");
+  const canRevoke = useCan("inventory.delete");
+  const listTokens = useWorldStore((s) => s.listAgentRegistrationTokens);
+  const revokeToken = useWorldStore((s) => s.revokeAgentRegistrationToken);
+  const mode = useWorldStore((s) => s.mode);
+  const queryClient = useQueryClient();
+  const [confirmAll, setConfirmAll] = useState(false);
+  const { data: tokens = [], isLoading, error } = useQuery({
+    queryKey: [...qk.agentTokens, mode],
+    queryFn: async () => {
+      const outcome = await listTokens();
+      if (!outcome.ok) throw new Error(outcome.message);
+      return outcome.value;
+    },
+    enabled: open,
+    staleTime: 0,
+  });
+  const revoke = useMutation({
+    mutationFn: async (ids: string[]) => {
+      for (const id of ids) {
+        const outcome = await revokeToken(id);
+        // Expired or revoked elsewhere in the meantime: it is gone, as asked.
+        if (!outcome.ok && outcome.code !== "agent_token_not_found") throw new Error(outcome.message);
+      }
+    },
+    onSuccess: (_result, ids) => toast.success(t("windowsAgents.tokensRevoked", { count: ids.length })),
+    onError: (err) => toast.error(t("windowsAgents.tokenRevokeFailed"), { description: (err as Error).message }),
+    onSettled: () => {
+      setConfirmAll(false);
+      return queryClient.invalidateQueries({ queryKey: qk.agentTokens });
+    },
+  });
+  const moment = (iso: string | null) => (iso ? formatMoment(iso, i18n.language) : "–");
+  const change = (next: boolean) => {
+    setConfirmAll(false);
+    onOpenChange(next);
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={change}>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto" lightDismiss>
+        <DialogHeader>
+          <DialogTitle>{t("windowsAgents.tokens")}</DialogTitle>
+          <DialogDescription>{t("windowsAgents.tokensText")}</DialogDescription>
+        </DialogHeader>
+
+        {isLoading ? (
+          <p className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            {t("windowsAgents.tokensLoading")}
+          </p>
+        ) : error ? (
+          <p className="text-sm text-danger-text">{(error as Error).message}</p>
+        ) : tokens.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{t("windowsAgents.tokensEmpty")}</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {tokens.map((token) => (
+              <li key={token.id} className="flex items-center gap-3 px-3 py-2">
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-foreground">
+                    {token.createdBy
+                      ? t("windowsAgents.tokenCreatedBy", { date: moment(token.createdAt), user: token.createdBy })
+                      : t("windowsAgents.tokenCreated", { date: moment(token.createdAt) })}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t("windowsAgents.tokenExpires", { date: moment(token.expiresAt) })}
+                    {" · "}
+                    {t("windowsAgents.tokenMachines", { count: token.registrations })}
+                  </p>
+                </div>
+                {canRevoke && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="shrink-0"
+                    aria-label={t("windowsAgents.tokenRevokeOf", { date: moment(token.createdAt) })}
+                    onClick={() => revoke.mutate([token.id])}
+                    disabled={revoke.isPending}
+                  >
+                    {t("windowsAgents.tokenRevoke")}
+                  </Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {!canRevoke && tokens.length > 0 && (
+          <p className="text-sm text-muted-foreground">{t("windowsAgents.tokensNotAllowed")}</p>
+        )}
+
+        <DialogFooter>
+          {canRevoke && tokens.length > 1 && (
+            <Button
+              variant="destructive"
+              onClick={() => (confirmAll ? revoke.mutate(tokens.map((token) => token.id)) : setConfirmAll(true))}
+              disabled={revoke.isPending}
+            >
+              {revoke.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+              {confirmAll
+                ? t("windowsAgents.tokensRevokeAllConfirm", { count: tokens.length })
+                : t("windowsAgents.tokensRevokeAll")}
+            </Button>
+          )}
+          <Button variant="outline" onClick={() => change(false)}>
             {t("common:actions.close")}
           </Button>
         </DialogFooter>
