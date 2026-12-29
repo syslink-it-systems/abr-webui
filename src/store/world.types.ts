@@ -460,7 +460,7 @@ export interface WorldState extends WorldData {
   listAgents(): Promise<ConfigBackupOutcome<WindowsAgent[]>>;
   /** A registration token with the install command that uses it. */
   createAgentRegistrationToken(validDays?: number): Promise<ConfigBackupOutcome<AgentRegistrationToken>>;
-  /** The agent's installer, abr-agent.msi; with a token, one that installs and signs up with a double click. */
+  /** The agent's installer, sys-protect-agent.msi; with a token, one that installs and signs up with a double click. */
   downloadAgentInstaller(token?: string): Promise<ConfigBackupOutcome<{ filename: string; blob: Blob }>>;
   /** The file servers, shares or folders a machine sees in its network. */
   browseAgentNetwork(agentId: string, place: NetworkPlace): Promise<ConfigBackupOutcome<NetworkEntry[]>>;

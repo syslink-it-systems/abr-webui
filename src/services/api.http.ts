@@ -5278,14 +5278,14 @@ export async function createAgentRegistrationToken(validDays?: number): Promise<
   };
 }
 
-/** The agent's installer, abr-agent.msi: with a token, the appliance writes
+/** The agent's installer, sys-protect-agent.msi: with a token, the appliance writes
  *  itself, its fingerprint and the token into it, so a double click installs
  *  and signs up (`POST /agents/installer`); without, the plain one
  *  (`GET /agents/installer`). */
 export async function downloadAgentInstaller(token?: string): Promise<{ filename: string; blob: Blob }> {
   return token
-    ? requestFile("/agents/installer", { method: "POST", body: JSON.stringify({ token }) }, "abr-agent.msi")
-    : requestFile("/agents/installer", { method: "GET" }, "abr-agent.msi");
+    ? requestFile("/agents/installer", { method: "POST", body: JSON.stringify({ token }) }, "sys-protect-agent.msi")
+    : requestFile("/agents/installer", { method: "GET" }, "sys-protect-agent.msi");
 }
 
 /** Forgets an agent (`DELETE /agents/{id}`): its key stops working. */

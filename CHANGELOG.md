@@ -5,6 +5,7 @@ All notable changes to the AltaStor WebUI are documented in this file.
 ## Unreleased
 
 ### Changed
+- The Windows agent's installer is offered as `sys-protect-agent.msi`.
 - The dot of a device that is online or running is a stronger green in the dark theme, so that it stands out from the
   grey of an offline one.
 - Add environment and the setup wizard list "VMware vCenter" and "VMware ESXi (standalone)" apart again, instead of one
