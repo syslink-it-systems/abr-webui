@@ -5,6 +5,7 @@ All notable changes to the AltaStor WebUI are documented in this file.
 ## Unreleased
 
 ### Added
+- `/portal-sign-in` opens the console from the provider's portal, in the cloud edition of the appliance.
 - Inventory lists the computers of Active Directory domains, read by the appliance itself or through a device in the
   domain's network, and takes those chosen into a file-backup job. Where the agent is missing, the appliance installs it
   first. A startup script installs it by group policy, for computers without remote management.

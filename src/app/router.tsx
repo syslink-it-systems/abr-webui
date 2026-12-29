@@ -34,6 +34,7 @@ const SettingsPage = lazyRoute(() => import("@/features/settings/SettingsPage"))
 const SetupPage = lazyRoute(() => import("@/features/setup/SetupPage"));
 const LogsPage = lazyRoute(() => import("@/features/logs/LogsPage"));
 const LoginPage = lazyRoute(() => import("@/features/auth/LoginPage"));
+const PortalSignInPage = lazyRoute(() => import("@/features/auth/PortalSignInPage"));
 const ChangePasswordPage = lazyRoute(() => import("@/features/auth/ChangePasswordPage"));
 
 export const router = createBrowserRouter([
@@ -56,6 +57,16 @@ export const router = createBrowserRouter([
     element: (
       <Suspense fallback={<div className="min-h-screen bg-background" aria-hidden />}>
         <LoginPage />
+      </Suspense>
+    ),
+    errorElement: <RouteError />,
+  },
+  {
+    // Where the provider's portal opens a customer's console (cloud edition)
+    path: "/portal-sign-in",
+    element: (
+      <Suspense fallback={<div className="min-h-screen bg-background" aria-hidden />}>
+        <PortalSignInPage />
       </Suspense>
     ),
     errorElement: <RouteError />,

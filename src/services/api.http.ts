@@ -1714,7 +1714,17 @@ export async function login(
 ): Promise<LoginResult> {
   const body: Dict = { name, password, ...secondFactor };
   if (durationSeconds !== undefined) body.duration_seconds = durationSeconds;
-  const res = asDict(await request<Dict>("/auth/login", { method: "POST", body: JSON.stringify(body) }));
+  return mapLoginResult(await request<Dict>("/auth/login", { method: "POST", body: JSON.stringify(body) }));
+}
+
+/** Signs in with a ticket the provider's portal made for this server, which works once
+ *  (`POST /auth/portal`, cloud edition). */
+export async function loginFromPortal(ticket: string): Promise<LoginResult> {
+  return mapLoginResult(await request<Dict>("/auth/portal", { method: "POST", body: JSON.stringify({ ticket }) }));
+}
+
+function mapLoginResult(answer: Dict): LoginResult {
+  const res = asDict(answer);
   return {
     token: str(res.token),
     ...mapSessionExpiry(res),
