@@ -20,7 +20,10 @@ All notable changes to the AltaStor WebUI are documented in this file.
 - Settings → About → Documentation opens the German guide for administrators in abr-core (`doc/de`).
 
 ### Security
-- React Router 6 is updated to the release without the known open redirects and slow path matching.
+- Every npm package with a known vulnerability is updated: React Router 7, i18next 26, Vite 6 and the packages of the
+  build. `npm audit` reports none.
+- The theme script moved from the page into a file of its own, `theme.js`, so that the server's content security policy
+  can forbid scripts written into the page.
 
 ### Fixed
 - A backup of a VMware VM that is powered off is shown as "VM powered off" and no longer as crash-consistent with a
