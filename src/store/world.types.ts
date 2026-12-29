@@ -38,6 +38,7 @@ import type {
   BackupMode,
   FileBackupJobInput,
   AgentRegistrationToken,
+  AgentTokenInfo,
   InventoryBackupRef,
   ConfigBackupWhich,
   CreateEnvironmentInput,
@@ -460,6 +461,10 @@ export interface WorldState extends WorldData {
   listAgents(): Promise<ConfigBackupOutcome<WindowsAgent[]>>;
   /** A registration token with the install command that uses it. */
   createAgentRegistrationToken(validDays?: number): Promise<ConfigBackupOutcome<AgentRegistrationToken>>;
+  /** The registration tokens that have not expired, without their values. */
+  listAgentRegistrationTokens(): Promise<ConfigBackupOutcome<AgentTokenInfo[]>>;
+  /** Revoke a token: no machine can sign up with it any more. Agents already signed up stay. */
+  revokeAgentRegistrationToken(id: string): Promise<ConfigBackupOutcome<null>>;
   /** The agent's installer, sys-protect-agent.msi; with a token, one that installs and signs up with a double click. */
   downloadAgentInstaller(token?: string): Promise<ConfigBackupOutcome<{ filename: string; blob: Blob }>>;
   /** The file servers, shares or folders a machine sees in its network. */
@@ -565,6 +570,8 @@ export type WorldActions = Pick<
   | "restoreConfigBackup"
   | "listAgents"
   | "createAgentRegistrationToken"
+  | "listAgentRegistrationTokens"
+  | "revokeAgentRegistrationToken"
   | "downloadAgentInstaller"
   | "browseAgentNetwork"
   | "createAgentNetworkFolder"

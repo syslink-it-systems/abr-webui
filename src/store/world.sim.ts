@@ -2125,6 +2125,11 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
 
     /* The demo's inventory backups (src/mock/inventoryBackups.ts). */
     listAgents: () => Promise.resolve({ ok: true, value: simAgents.list() }),
+    listAgentRegistrationTokens: () => Promise.resolve({ ok: true, value: simAgents.tokens() }),
+    revokeAgentRegistrationToken: (id) => {
+      simAgents.revokeToken(id);
+      return Promise.resolve({ ok: true, value: null });
+    },
     createAgentRegistrationToken: (validDays) => Promise.resolve({ ok: true, value: simAgents.token(validDays) }),
     downloadAgentInstaller: () =>
       Promise.resolve({

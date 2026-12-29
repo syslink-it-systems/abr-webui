@@ -42,4 +42,5 @@ export const qk = {
   configBackups: ["config-backups"] as const,
   inventoryBackups: ["inventory-backups"] as const,
   agents: ["agents"] as const,
+  agentTokens: ["agent-tokens"] as const,
 };

@@ -19,6 +19,9 @@ All notable changes to the AltaStor WebUI are documented in this file.
   licenses of the third-party software in the console. The support address replaces AltaStor's community.
 - Settings → About → Documentation opens the German guide for administrators in abr-core (`doc/de`).
 
+### Security
+- React Router 6 is updated to the release without the known open redirects and slow path matching.
+
 ### Fixed
 - A backup of a VMware VM that is powered off is shown as "VM powered off" and no longer as crash-consistent with a
   warning: nothing runs in such a VM, so its disks are consistent.
@@ -26,6 +29,8 @@ All notable changes to the AltaStor WebUI are documented in this file.
 - The built console comes with the licenses of the npm packages and fonts in it, `THIRD-PARTY-NOTICES.txt`.
 
 ### Added
+- Inventory → Windows Client / Server → the key button lists the registration tokens that still work, with who made them
+  and how many machines signed up, and revokes one or all of them.
 - Add and Edit environment have "Reached through" as well: a vCenter, ESXi host, Hyper-V host or Proxmox VE cluster in a
   network the server does not reach is discovered, backed up and restored through a Windows device with the agent there.
   The inventory tree names the device under the environment, in amber while it is not connected.
