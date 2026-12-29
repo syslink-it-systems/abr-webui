@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "@/lib/icons";
 import type { Session, SessionStatus } from "@/types";
-import type { Tone } from "@/lib/status";
+import { SESSION_META, type StatusMeta, type Tone } from "@/lib/status";
 import i18n from "@/i18n";
 
 /** Filter buckets shown in the segmented control. */
@@ -73,6 +73,24 @@ export function isInventoryBackup(session: Session): boolean {
 export function movesNoVmData(session: Session): boolean {
   return isVerify(session) || isConfigBackup(session) || isInventoryBackup(session);
 }
+
+/** A run that is at work. A restore point that is open for browsing is not: its
+ *  session stays "running" on the appliance until it closes, and counting it
+ *  made a finished file restore look like one that hangs at 100%. */
+export function isAtWork(session: Session): boolean {
+  return session.status === "running" && !session.openFiles;
+}
+
+/** The pill of a session: its status, or "Open" for a restore point open for browsing. */
+export function sessionMeta(session: Session): StatusMeta {
+  return session.openFiles ? FILES_OPEN_META : SESSION_META[session.status];
+}
+
+const FILES_OPEN_META: StatusMeta = {
+  get label() { return i18n.t("restore:flr.state.ready"); },
+  tone: "neutral",
+  icon: FolderOpen,
+};
 
 /** Human label for the kind of run — restore / verify / delete / backup copy /
  *  replication / configuration backup / backup. */
@@ -138,5 +156,6 @@ export function currentVmName(session: Session): string | undefined {
 /** Does a session match the active status bucket? */
 export function matchesStatus(session: Session, filter: StatusFilter): boolean {
   if (filter === "all") return true;
+  if (filter === "running") return isAtWork(session);
   return session.status === (filter as SessionStatus);
 }

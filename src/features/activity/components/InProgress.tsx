@@ -4,19 +4,21 @@
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { CalendarClock, Gauge, Layers, Server, Timer } from "@/lib/icons";
+import { CalendarClock, FolderOpen, Gauge, Layers, Server, Timer } from "@/lib/icons";
 import { ProgressBar } from "@/components/ProgressBar";
 import { Metric } from "@/components/Metric";
 import { LiveThroughput } from "@/components/LiveThroughput";
 import { CountUp } from "@/components/CountUp";
 import { StatusPill } from "@/components/StatusPill";
 import { CancelRunButton } from "@/components/CancelRunButton";
+import { CloseFileSessionButton } from "@/components/CloseFileSessionButton";
 import { SESSION_META } from "@/lib/status";
 import { formatDuration, formatFullDateTime, formatRelative, formatStorage, formatThroughput } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useWorldStore } from "@/store/world";
 import type { Session } from "@/types";
-import { currentVmName, isRestore, movesNoVmData, runKind, runKindIcon } from "../lib";
+import { fileSessionPath } from "@/features/restore/files/lib";
+import { currentVmName, isAtWork, isRestore, movesNoVmData, runKind, runKindIcon, sessionMeta } from "../lib";
 import { utcTitle } from "@/lib/time";
 
 /**
@@ -29,7 +31,8 @@ export function InProgress() {
   const sessions = useWorldStore((s) => s.sessions);
   const jobs = useWorldStore((s) => s.jobs);
 
-  const running = sessions.filter((s) => s.status === "running");
+  const running = sessions.filter(isAtWork);
+  const openFiles = sessions.filter((s) => s.openFiles);
   const nextRunMs = jobs
     .filter((j) => j.nextRunAt)
     .map((j) => new Date(j.nextRunAt as string).getTime())
@@ -87,7 +90,46 @@ export function InProgress() {
           </div>
         )}
       </AnimatePresence>
+
+      {openFiles.map((s) => (
+        <OpenFilesCard key={s.id} session={s} />
+      ))}
     </section>
+  );
+}
+
+/** A restore point that is open for browsing: no run, so no percent and no
+ *  progress, only when it closes and the way to close it now. */
+function OpenFilesCard({ session: s }: { session: Session }) {
+  const { t } = useTranslation("restore");
+  const idleMinutes = s.openFiles?.idleMinutes;
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 border border-border bg-card/40 p-4"
+      data-testid="open-files"
+    >
+      <div className="flex min-w-0 items-center gap-2.5">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center bg-muted/60 text-muted-foreground" title={runKind(s)}>
+          <FolderOpen className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <Link
+            to={fileSessionPath(s.id)}
+            className="block truncate text-sm font-semibold tracking-tight transition-colors hover:text-info"
+          >
+            {s.jobName}
+          </Link>
+          <div className="mt-1 flex flex-wrap items-center gap-2">
+            <StatusPill meta={sessionMeta(s)} size="sm" />
+            <span className="text-[11px] font-medium text-muted-foreground">
+              {runKind(s)}
+              {idleMinutes != null && ` · ${t("flr.idle", { count: idleMinutes })}`}
+            </span>
+          </div>
+        </div>
+      </div>
+      <CloseFileSessionButton session={s} />
+    </div>
   );
 }
 

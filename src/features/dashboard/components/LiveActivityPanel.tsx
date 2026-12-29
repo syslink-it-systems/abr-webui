@@ -13,7 +13,7 @@ import { TimeStamp } from "@/components/TimeStamp";
 import { SESSION_META, toneFg } from "@/lib/status";
 import { formatDuration, formatFullDateTime, formatRelative, formatStorage, formatThroughput } from "@/lib/format";
 import { useWorldStore } from "@/store/world";
-import { isConfigBackup, isInventoryBackup, movesNoVmData, runKind } from "@/features/activity/lib";
+import { isAtWork, isConfigBackup, isInventoryBackup, movesNoVmData, runKind } from "@/features/activity/lib";
 import { utcTitle } from "@/lib/time";
 
 export function LiveActivityPanel() {
@@ -21,7 +21,7 @@ export function LiveActivityPanel() {
   const sessions = useWorldStore((s) => s.sessions);
   const jobs = useWorldStore((s) => s.jobs);
 
-  const running = sessions.filter((s) => s.status === "running");
+  const running = sessions.filter(isAtWork);
   const recent = sessions.filter((s) => s.status !== "running" && s.status !== "queued").slice(0, 5);
   const nextRun = jobs
     .filter((j) => j.nextRunAt)

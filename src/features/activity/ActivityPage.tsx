@@ -12,7 +12,7 @@ import { InProgress } from "./components/InProgress";
 import { ActivityFilters } from "./components/ActivityFilters";
 import { RunFeed } from "./components/RunFeed";
 import { RunDetailDrawer } from "./components/RunDetailDrawer";
-import { matchesStatus, runKind, type StatusFilter } from "./lib";
+import { isAtWork, matchesStatus, runKind, type StatusFilter } from "./lib";
 import { HistoryLimitNote } from "@/features/settings/components/HistoryLimitNote";
 
 export default function ActivityPage() {
@@ -48,7 +48,7 @@ export default function ActivityPage() {
     );
   };
 
-  const runningCount = useMemo(() => sessions.filter((s) => s.status === "running").length, [sessions]);
+  const runningCount = useMemo(() => sessions.filter(isAtWork).length, [sessions]);
 
   // Job options for the Select — only jobs that actually have runs.
   const jobOptions = useMemo(

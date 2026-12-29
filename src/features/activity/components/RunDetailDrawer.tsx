@@ -24,10 +24,10 @@ import { Metric } from "@/components/Metric";
 import { ConsistencyBadge, useConsistencyExplanation, VM_NOT_RUNNING } from "@/components/ConsistencyBadge";
 import { LogViewer } from "@/components/LogViewer";
 import { CancelRunButton } from "@/components/CancelRunButton";
+import { CloseFileSessionButton } from "@/components/CloseFileSessionButton";
 import { EmptyState } from "@/components/EmptyState";
 import { Inbox } from "@/lib/icons";
 import { cn } from "@/lib/utils";
-import { SESSION_META } from "@/lib/status";
 import { syntheticFullFailureMessage } from "@/lib/synthetic-full";
 import { backupTypeLabel } from "@/lib/run-type";
 import { formatDuration, formatStorage, formatThroughput } from "@/lib/format";
@@ -36,7 +36,7 @@ import { DiskAccessFacts } from "@/components/DiskAccessFacts";
 import { useWorldStore } from "@/store/world";
 import { ApiError, getSession, getSessionLog } from "@/services/api.http";
 import type { LogLevel, LogLine, Session, VmRunResult } from "@/types";
-import { isConfigBackup, isInventoryBackup, isDelete, isRestore, movesNoVmData, runKind, runKindIcon, TRIGGER_META } from "../lib";
+import { isAtWork, isConfigBackup, isInventoryBackup, isDelete, isRestore, movesNoVmData, runKind, runKindIcon, sessionMeta, TRIGGER_META } from "../lib";
 
 const VM_TONE: Record<VmRunResult["status"], string> = {
   success: "success",
@@ -143,7 +143,7 @@ function RunDetail({ session: s, jobExists, onClose }: { session: Session; jobEx
   }, [s.id, mode, buffered]);
 
   const logLines = buffered && buffered.length ? buffered : fetched ?? [];
-  const running = s.status === "running";
+  const running = isAtWork(s);
   // A queued run can be stopped too: a backup copy waits in the queue for its
   // copy window, which can be hours away (ABR-589).
   const stoppable = running || s.status === "queued";
@@ -171,7 +171,7 @@ function RunDetail({ session: s, jobExists, onClose }: { session: Session; jobEx
   // into which — or that there was nothing new.
   const resultMessage = failedSynthetic
     ? syntheticFullFailureMessage(s.message ?? "")
-    : (s.message ?? (s.type === "backup-copy" || s.type === "replication" || configRun ? s.outcome : undefined));
+    : (s.message ?? (s.type === "backup-copy" || s.type === "replication" || restore || s.type === "file_browse" || configRun ? s.outcome : undefined));
   const consistencyNote = useConsistencyExplanation(copyRun ? undefined : s.consistency, s.consistencyReason);
   /* The same sentence for the per-VM row. It used to print the appliance's own
    * text while the banner above it printed the console's, so one failed merge
@@ -233,7 +233,7 @@ function RunDetail({ session: s, jobExists, onClose }: { session: Session; jobEx
               <DateTime value={s.startedAt} />
             </SheetDescription>
           </div>
-          <StatusPill meta={SESSION_META[s.status]} size="sm" />
+          <StatusPill meta={sessionMeta(s)} size="sm" />
         </div>
       </SheetHeader>
 
@@ -416,7 +416,7 @@ function RunDetail({ session: s, jobExists, onClose }: { session: Session; jobEx
           {/* Inspecting a live run is exactly when you decide to stop it, so the
               action belongs here and not only on the job page — which a run
               whose job was deleted no longer has. */}
-          {stoppable && <CancelRunButton session={s} />}
+          {s.openFiles ? <CloseFileSessionButton session={s} /> : stoppable && <CancelRunButton session={s} />}
           {restore ? (
             <Button size="sm" variant="outline" onClick={() => go("/restore")}>
               {t("drawer.footer.openRestore")}

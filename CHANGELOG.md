@@ -20,6 +20,10 @@ All notable changes to the AltaStor WebUI are documented in this file.
 - Settings → About → Documentation opens the German guide for administrators in abr-core (`doc/de`).
 
 ### Fixed
+- Activity and the dashboard no longer show a restore point that is open for browsing as a job running at 100%, which
+  looked like a file restore that hangs. Activity shows it as "Open", with when it closes and "Close session".
+- The details of a finished restore show the appliance's account of it, such as that every restored file was read back
+  and matches the backup.
 - A backup of a VMware VM that is powered off is shown as "VM powered off" and no longer as crash-consistent with a
   warning: nothing runs in such a VM, so its disks are consistent.
 - Settings → About named SYS-PROTECT instead of AltaStor as the software it is based on.

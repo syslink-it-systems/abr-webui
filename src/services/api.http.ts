@@ -903,6 +903,9 @@ function mapSession(s: Dict): Session {
     stageMessage,
     outcome,
     stopping,
+    ...(isFileBrowse && status === "running" && !stopping && str(asDict(s.file_browse).state) === "ready"
+      ? { openFiles: { idleMinutes: numOrNull(asDict(s.file_browse).idle_minutes) } }
+      : {}),
     triggeredBy: triggerOf(str(s.triggered_by)),
     ...(isReplication ? { replication: mapReplicationReport(s.replication) } : {}),
     diskAccess: mapSessionDiskAccess(s),

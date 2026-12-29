@@ -5,12 +5,11 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 import { StatusPill } from "@/components/StatusPill";
 import { ProgressBar } from "@/components/ProgressBar";
-import { SESSION_META } from "@/lib/status";
 import { formatDateTime, formatDuration, formatRelative, formatStorage } from "@/lib/format";
 import { TimeStamp } from "@/components/TimeStamp";
 import type { Session } from "@/types";
 import { backupTypeLabel } from "@/lib/run-type";
-import { runKind, runKindIcon, TRIGGER_META } from "../lib";
+import { isAtWork, runKind, runKindIcon, sessionMeta, TRIGGER_META } from "../lib";
 
 /** Grid template shared by the header and every row so columns line up. */
 export const ROW_GRID =
@@ -18,8 +17,8 @@ export const ROW_GRID =
 
 export function RunRow({ session: s, onOpen }: { session: Session; onOpen: (sessionId: string) => void }) {
   const { t } = useTranslation("activity");
-  const meta = SESSION_META[s.status];
-  const running = s.status === "running";
+  const meta = sessionMeta(s);
+  const running = isAtWork(s);
   const trigger = TRIGGER_META[s.triggeredBy];
   const TriggerIcon = trigger.icon;
   const KindIcon = runKindIcon(s);
