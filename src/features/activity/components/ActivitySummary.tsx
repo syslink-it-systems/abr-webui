@@ -8,7 +8,7 @@ import { KpiBand } from "@/components/KpiBand";
 import { rateTone, type Tone } from "@/lib/status";
 import { formatStorage } from "@/lib/format";
 import { useWorldStore } from "@/store/world";
-import { within24h } from "../lib";
+import { isAtWork, within24h } from "../lib";
 
 interface Tile {
   label: string;
@@ -30,7 +30,7 @@ export function ActivitySummary() {
   const { t } = useTranslation("activity");
   const sessions = useWorldStore((s) => s.sessions);
 
-  const running = sessions.filter((s) => s.status === "running");
+  const running = sessions.filter(isAtWork);
   const last24 = within24h(sessions);
   // A stopped run did not finish, and says nothing about the jobs either way.
   const finished24 = last24.filter((s) => s.status !== "running" && s.status !== "queued" && s.status !== "stopped");

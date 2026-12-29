@@ -1134,6 +1134,12 @@ export interface Session {
    */
   stopping?: boolean;
   /**
+   * A file-level restore session whose restore point is open for browsing. Its
+   * `status` is "running" until it closes, but it does no work then: files were
+   * perhaps restored from it long ago. Absent while it opens or closes.
+   */
+  openFiles?: { idleMinutes: number | null };
+  /**
    * What started the run. Besides the schedule and a person, a backup copy
    * job's runs start on their own: "immediate" after a source backup added a
    * restore point, "copy-backlog" for the next point that piled up behind it,
