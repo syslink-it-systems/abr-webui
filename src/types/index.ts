@@ -2342,6 +2342,16 @@ export interface AgentBackupPoint {
   restorable: boolean;
 }
 
+/** A registration token that has not expired, without its value. */
+export interface AgentTokenInfo {
+  id: string;
+  createdAt: string | null;
+  createdBy: string | null;
+  expiresAt: string | null;
+  /** How many machines signed up with it. */
+  registrations: number;
+}
+
 /** A fresh registration token, with what an installation needs. The token is
  *  shown once: the appliance keeps only its digest. */
 export interface AgentRegistrationToken {

@@ -33,6 +33,8 @@ All notable changes to the AltaStor WebUI are documented in this file.
 - The built console comes with the licenses of the npm packages and fonts in it, `THIRD-PARTY-NOTICES.txt`.
 
 ### Added
+- Inventory → Windows Client / Server → the key button lists the registration tokens that still work, with who made them
+  and how many machines signed up, and revokes one or all of them.
 - Add and Edit environment have "Reached through" as well: a vCenter, ESXi host, Hyper-V host or Proxmox VE cluster in a
   network the server does not reach is discovered, backed up and restored through a Windows device with the agent there.
   The inventory tree names the device under the environment, in amber while it is not connected.

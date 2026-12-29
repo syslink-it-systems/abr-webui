@@ -45,6 +45,7 @@ import {
 import { useWorldStore } from "@/store/world";
 import type {
   AgentRegistrationToken,
+  AgentTokenInfo,
   Alert,
   ApplianceSettings,
   ApplyImmutabilityResult,
@@ -5260,6 +5261,26 @@ export async function createAgentNetworkFolder(agentId: string, place: NetworkPl
     method: "POST",
     body: networkPlaceBody(place),
   });
+}
+
+/** The registration tokens that have not expired, newest first (`GET /agents/registration-tokens`). */
+export async function listAgentRegistrationTokens(): Promise<AgentTokenInfo[]> {
+  const res = asDict(await request<Dict>("/agents/registration-tokens"));
+  return (Array.isArray(res.items) ? res.items : []).map((item) => {
+    const r = asDict(item);
+    return {
+      id: str(r.id),
+      createdAt: strOrNull(r.created_at),
+      createdBy: strOrNull(r.created_by),
+      expiresAt: strOrNull(r.expires_at),
+      registrations: typeof r.registrations === "number" ? r.registrations : 0,
+    };
+  });
+}
+
+/** Revokes a registration token (`DELETE /agents/registration-tokens/{id}`); the agents signed up with it stay. */
+export async function revokeAgentRegistrationToken(id: string): Promise<void> {
+  await request<Dict>(`/agents/registration-tokens/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
 
 /** A registration token with the install command that uses it (`POST /agents/registration-tokens`). */

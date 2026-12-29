@@ -5,6 +5,7 @@ import { fileBackupScopeSummary } from "@/services/api.http";
 import type {
   AgentBackupPoint,
   AgentRegistrationToken,
+  AgentTokenInfo,
   BackupJob,
   FileBackupJobInput,
   FileBackupSettings,
@@ -124,7 +125,23 @@ export function createSimAgents() {
     },
   ];
 
+  let tokens: AgentTokenInfo[] = [
+    {
+      id: "sim-token-rollout",
+      createdAt: new Date(Date.now() - 3 * 86_400_000).toISOString(),
+      createdBy: "admin",
+      expiresAt: new Date(Date.now() + 4 * 86_400_000).toISOString(),
+      registrations: 2,
+    },
+  ];
+
   return {
+    tokens(): AgentTokenInfo[] {
+      return [...tokens];
+    },
+    revokeToken(id: string): void {
+      tokens = tokens.filter((entry) => entry.id !== id);
+    },
     list(): WindowsAgent[] {
       const now = new Date().toISOString();
       return agents.map((a) => (a.status === "online" ? { ...a, lastSeenAt: now } : a));
@@ -171,10 +188,13 @@ export function createSimAgents() {
     token(validDays = 7): AgentRegistrationToken {
       const serverUrl = window.location.origin;
       const token = `abrt_demo${Math.random().toString(36).slice(2, 14)}`;
+      const id = `sim-token-${Date.now()}`;
+      const expiresAt = new Date(Date.now() + validDays * 86_400_000).toISOString();
+      tokens = [{ id, createdAt: new Date().toISOString(), createdBy: "admin", expiresAt, registrations: 0 }, ...tokens];
       return {
-        id: `sim-token-${Date.now()}`,
+        id,
         token,
-        expiresAt: new Date(Date.now() + validDays * 86_400_000).toISOString(),
+        expiresAt,
         serverUrl,
         thumbprint: null,
         installCommand: `msiexec /i sys-protect-agent.msi /qn SERVER="${serverUrl}" TOKEN="${token}"`,
