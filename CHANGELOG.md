@@ -19,6 +19,9 @@ All notable changes to the AltaStor WebUI are documented in this file.
   licenses of the third-party software in the console. The support address replaces AltaStor's community.
 - Settings → About → Documentation opens the German guide for administrators in abr-core (`doc/de`).
 
+### Security
+- React Router 6 is updated to the release without the known open redirects and slow path matching.
+
 ### Fixed
 - Activity and the dashboard no longer show a restore point that is open for browsing as a job running at 100%, which
   looked like a file restore that hangs. Activity shows it as "Open", with when it closes and "Close session".
