@@ -77,7 +77,7 @@ export function FileBrowser({ session, onSessionChanged }: { session: FileSessio
   const { t } = useTranslation("restore");
   const flr = useFlr();
   const canDownload = useCan("restore.files_download");
-  /* A Windows machine's file backup goes back to a machine through its agent;
+  /* The file backup of a machine or web server goes back to one;
    * a VM's files are downloaded only. */
   const fromAgent = (session.restorePointId ?? "").startsWith("files:");
   const canRestoreToAgent = useCan("restore.files_restore") && fromAgent;

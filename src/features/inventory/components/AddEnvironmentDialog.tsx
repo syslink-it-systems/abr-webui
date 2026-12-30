@@ -13,9 +13,10 @@
  * node, the "abr" storage) and does not keep; that POST takes as long as the
  * setup does.
  *
- * "Windows Client / Server" is in the same list, but nothing is registered
- * for it here: a Windows machine signs itself up once the backup agent is
- * installed on it, so choosing it leads to the agent's download.
+ * Windows and Linux machines and web servers are in the same list, but nothing
+ * is registered for them here: a machine signs itself up once the backup agent is
+ * installed on it, so choosing it leads to the agent, and a web server
+ * has a form of its own.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -34,7 +35,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { AlertTriangle, Download, Loader2, Monitor, Network, Server } from "@/lib/icons";
+import { AlertTriangle, Download, Loader2, Network, Plus, Server } from "@/lib/icons";
 import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -46,7 +47,7 @@ import { apiErrorMessage } from "@/services/api.http";
 import { useNavigate } from "react-router-dom";
 import { useCan } from "@/store/permissions";
 import { useWorldStore } from "@/store/world";
-import type { EnvironmentType, WinrmProtocol } from "@/types";
+import type { EnvironmentType, MachinePlatform, WinrmProtocol } from "@/types";
 import {
   DEFAULT_WINRM_PROTOCOL,
   WINRM_PORTS,
@@ -55,6 +56,9 @@ import {
   portAfterProtocolChange,
 } from "./WinrmProtocolSelect";
 import { DevicePicker } from "./DevicePicker";
+import { LinuxInstallDialog } from "./LinuxMachines";
+import { MachineGlyph } from "./MachineGlyph";
+import { WebServerDialog } from "./WebServers";
 import { AgentDownloadDialog } from "./WindowsAgents";
 
 /** The Proxmox VE API's port, and the one account a cluster is added with:
@@ -133,8 +137,9 @@ const TYPE_OPTIONS: TypeOption[] = [
   },
 ];
 
-/** The list's entry for Windows machines with the backup agent, which are not registered with a form. */
-const WINDOWS_AGENT = "windows-agent";
+/** The list's entries for what is not a platform: machines sign themselves up with the backup agent, and a web server
+ *  has a form of its own. */
+const MACHINES: MachinePlatform[] = ["windows", "linux", "web"];
 
 /** RFC-1123 FQDN check — two or more dot-separated labels, e.g.
  *  "vcenter.corp.local". A single label ("vcenter") is a bare hostname, not a
@@ -196,9 +201,9 @@ export function AddEnvironmentDialog({
   const [form, setForm] = useState<FormState>(emptyForm);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  /* "Windows Client / Server" chosen: the dialog explains the agent instead of asking for an address. */
-  const [windows, setWindows] = useState(false);
-  const [downloadOpen, setDownloadOpen] = useState(false);
+  /* A machine or web server chosen: the dialog explains the way instead of asking for an address. */
+  const [machine, setMachine] = useState<MachinePlatform | null>(null);
+  const [next, setNext] = useState<MachinePlatform | null>(null);
   const navigate = useNavigate();
   const canCreateJob = useCan("job.create");
   /* Cancel is live even mid-request, so a rejection can land after the dialog
@@ -218,7 +223,7 @@ export function AddEnvironmentDialog({
     setForm(emptyForm());
     setSubmitting(false);
     setError(null);
-    setWindows(false);
+    setMachine(null);
   }, []);
 
   useEffect(() => {
@@ -229,8 +234,9 @@ export function AddEnvironmentDialog({
   }, [open, reset]);
 
   const onTypeChange = (value: string) => {
-    setWindows(value === WINDOWS_AGENT);
-    if (value === WINDOWS_AGENT) return;
+    const chosen = MACHINES.find((platform) => platform === value) ?? null;
+    setMachine(chosen);
+    if (chosen) return;
     const opt = TYPE_OPTIONS.find((o) => o.value === value);
     if (!opt) return;
     setForm((f) => ({
@@ -367,7 +373,7 @@ export function AddEnvironmentDialog({
           <div className="space-y-4">
             <div className="space-y-1.5">
               <Label>{t("addEnvironment.platformLabel")}</Label>
-              <Select value={windows ? WINDOWS_AGENT : form.type} onValueChange={onTypeChange}>
+              <Select value={machine ?? form.type} onValueChange={onTypeChange}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -377,21 +383,25 @@ export function AddEnvironmentDialog({
                       {o.label}
                     </SelectItem>
                   ))}
-                  <SelectItem value={WINDOWS_AGENT}>{t("addEnvironment.type.windows.label")}</SelectItem>
+                  {MACHINES.map((platform) => (
+                    <SelectItem key={platform} value={platform}>
+                      {t(`addEnvironment.type.${platform}.label`)}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
-              <p className="text-xs text-muted-foreground">{windows ? t("addEnvironment.type.windows.hint") : option.hint}</p>
+              <p className="text-xs text-muted-foreground">{machine ? t(`addEnvironment.type.${machine}.hint`) : option.hint}</p>
             </div>
 
-            {windows ? (
-              <div className="space-y-3" data-testid="add-environment-windows">
+            {machine ? (
+              <div className="space-y-3" data-testid={`add-environment-${machine}`}>
                 <ol className="list-inside list-decimal space-y-1.5 text-sm text-foreground">
-                  <li>{t("addEnvironment.windows.step1")}</li>
-                  <li>{t("addEnvironment.windows.step2")}</li>
-                  <li>{t("addEnvironment.windows.step3")}</li>
-                  <li>{t("addEnvironment.windows.step4")}</li>
+                  <li>{t(`addEnvironment.${machine}.step1`)}</li>
+                  <li>{t(`addEnvironment.${machine}.step2`)}</li>
+                  <li>{t(`addEnvironment.${machine}.step3`)}</li>
+                  {machine === "windows" && <li>{t("addEnvironment.windows.step4")}</li>}
                 </ol>
-                <p className="border-l-2 border-primary/40 pl-3 text-xs text-muted-foreground">{t("addEnvironment.windows.note")}</p>
+                <p className="border-l-2 border-primary/40 pl-3 text-xs text-muted-foreground">{t(`addEnvironment.${machine}.note`)}</p>
               </div>
             ) : (
               <>
@@ -529,7 +539,7 @@ export function AddEnvironmentDialog({
             </p>
           )}
 
-          {windows ? (
+          {machine ? (
             <DialogFooter className="items-center">
               <Button variant="ghost" onClick={() => onOpenChange(false)}>
                 {t("common:actions.cancel")}
@@ -542,18 +552,24 @@ export function AddEnvironmentDialog({
                     navigate("/jobs/new/file-backup");
                   }}
                 >
-                  <Monitor className="h-4 w-4" />
+                  <MachineGlyph platform={machine} className="h-4 w-4" />
                   {t("addEnvironment.windows.createJob")}
                 </Button>
               )}
               <Button
                 onClick={() => {
                   onOpenChange(false);
-                  setDownloadOpen(true);
+                  setNext(machine);
                 }}
               >
-                <Download className="h-4 w-4" />
-                {t("windowsAgents.download")}
+                {machine === "windows" ? <Download className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                {t(
+                  machine === "windows"
+                    ? "windowsAgents.download"
+                    : machine === "linux"
+                      ? "linuxMachines.showCommand"
+                      : "webServers.add",
+                )}
               </Button>
             </DialogFooter>
           ) : (
@@ -577,7 +593,9 @@ export function AddEnvironmentDialog({
           )}
         </DialogContent>
       </Dialog>
-      <AgentDownloadDialog open={downloadOpen} onOpenChange={setDownloadOpen} />
+      <AgentDownloadDialog open={next === "windows"} onOpenChange={(o) => !o && setNext(null)} />
+      <LinuxInstallDialog open={next === "linux"} onOpenChange={(o) => !o && setNext(null)} />
+      <WebServerDialog open={next === "web"} server={null} onClose={() => setNext(null)} />
     </>
   );
 }

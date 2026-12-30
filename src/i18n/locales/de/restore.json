@@ -750,20 +750,24 @@
       "started": "Wiederherstellung auf {{name}} gestartet",
       "startedText": "Der Agent von {{name}} holt die Dateien und schreibt sie; unter Aktivität sehen Sie, wie weit er ist und was er nicht schreiben konnte.",
       "follow": "In Aktivität verfolgen",
-      "failed": "Die Wiederherstellung konnte nicht starten"
+      "failed": "Die Wiederherstellung konnte nicht starten",
+      "folderHintPosix": "Jede Datei behält ihre Ordner darunter: /restore/var/www/…",
+      "folderInvalidPosix": "Geben Sie einen vollständigen Pfad an, etwa /restore, ohne „..“.",
+      "offlineWeb": "Die letzte Verbindung zu diesem Webserver ist fehlgeschlagen. Prüfen Sie sie zuerst unter Inventar.",
+      "startedTextWeb": "Dieser Server schreibt die Dateien auf {{name}}; unter Aktivität sehen Sie, wie weit er ist und was er nicht schreiben konnte."
     }
   },
   "source": {
     "label": "Was wiederhergestellt wird",
     "vms": "Virtuelle Maschinen",
-    "agents": "Windows Client / Server"
+    "agents": "Geräte und Webserver"
   },
   "agent": {
-    "machines": "Windows-Clients und -Server",
-    "machinesDesc": "Maschinen, die über den SYS-PROTECT-Agent dateiweise gesichert werden.",
+    "machines": "Geräte und Webserver",
+    "machinesDesc": "Dateiweise gesichert, über den SYS-PROTECT-Agent oder über SFTP und FTP.",
     "loading": "Maschinen werden geladen…",
-    "noMachines": "Noch keine Maschine mit dem Agent",
-    "noMachinesDesc": "Installieren Sie unter Inventory den Backup-Agent auf einem Windows-Client oder -Server, um seine Dateien zu sichern und wiederherzustellen.",
+    "noMachines": "Noch kein Gerät und kein Webserver",
+    "noMachinesDesc": "Installieren Sie unter Inventar den Backup-Agent auf einer Windows- oder Linux-Maschine oder fügen Sie einen Webserver hinzu.",
     "toInventory": "Zum Inventory",
     "windows": "Windows",
     "online": "online",
@@ -772,7 +776,7 @@
     "backupsDesc": "Öffnen Sie ein Backup, um seine Dateien zu durchsuchen, herunterzuladen oder auf eine Maschine zurückzuschreiben.",
     "loadingBackups": "Backups werden geladen…",
     "noBackups": "Noch kein Backup dieser Maschine",
-    "noBackupsDesc": "Legen Sie ein Windows-Dateibackup für sie an; jeder aufbewahrte Lauf ist ein Backup zum Wiederherstellen.",
+    "noBackupsDesc": "Legen Sie eine Dateisicherung dafür an; jeder aufbewahrte Lauf ist ein Backup zum Wiederherstellen.",
     "createJob": "Dateibackup anlegen",
     "unknownTime": "Unbekannte Zeit",
     "newest": "neuestes",

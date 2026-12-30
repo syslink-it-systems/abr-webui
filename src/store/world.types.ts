@@ -31,6 +31,8 @@ import type {
   InventoryBackupJobInput,
   InventoryBackupJobSaved,
   InventoryBackupList,
+  WebsiteFolder,
+  WebsiteInput,
   WindowsAgent,
   NetworkEntry,
   NetworkPlace,
@@ -488,7 +490,12 @@ export interface WorldState extends WorldData {
   /** The file servers, shares or folders a machine sees in its network. */
   browseAgentNetwork(agentId: string, place: NetworkPlace): Promise<ConfigBackupOutcome<NetworkEntry[]>>;
   createAgentNetworkFolder(agentId: string, place: NetworkPlace): Promise<ConfigBackupOutcome<null>>;
-  /** Forget an agent; its key stops working. */
+  /** Add a web server, or change one: the appliance signs in to it before it keeps anything. */
+  saveWebsite(id: string | null, input: WebsiteInput): Promise<ConfigBackupOutcome<WindowsAgent>>;
+  checkWebsite(id: string): Promise<ConfigBackupOutcome<WindowsAgent>>;
+  /** The folders in a folder of a web server; empty: where the account starts. */
+  browseWebsite(id: string, path: string): Promise<ConfigBackupOutcome<WebsiteFolder>>;
+  /** Forget an agent or a web server; an agent's key stops working. */
   deleteAgent(id: string): Promise<ConfigBackupOutcome<null>>;
   /** A Windows machine's stored file backups, newest first: the restore points of its files. */
   listAgentBackups(agentId: string): Promise<ConfigBackupOutcome<AgentBackupPoint[]>>;
@@ -600,6 +607,9 @@ export type WorldActions = Pick<
   | "downloadAgentStartupScript"
   | "browseAgentNetwork"
   | "createAgentNetworkFolder"
+  | "saveWebsite"
+  | "checkWebsite"
+  | "browseWebsite"
   | "deleteAgent"
   | "listAgentBackups"
   | "listInventoryBackups"

@@ -62,12 +62,12 @@
     "backupSizeHint": "Gesamtgröße der für diese Maschine gespeicherten Backups, nach Deduplizierung und Komprimierung.",
     "protectionHint": "Aktueller Schutzstatus, basierend auf Backup-Abdeckung und Wiederherstellungspunkten.",
     "lastBackupHint": "Wann das letzte Backup abgeschlossen wurde.",
-    "pointsHint": "Anzahl der für diese Maschine gespeicherten Wiederherstellungspunkte. Windows-Dateibackups zählen sie noch nicht.",
+    "pointsHint": "Anzahl der für diese Maschine gespeicherten Wiederherstellungspunkte. Dateisicherungen zählen sie noch nicht.",
     "machine": "Maschine",
     "location": "Standort",
-    "locationHint": "Wo die Maschine läuft: der Host einer VM oder der Backup-Agent eines Windows-Clients oder -Servers.",
+    "locationHint": "Wo die Maschine läuft: der Host einer VM. Eine Maschine mit dem Backup-Agent und ein Webserver zeigen, wie sie erreicht werden.",
     "size": "Größe",
-    "sizeHint": "Speicherplatz der Maschine. Bei einer VM die bereitgestellte Kapazität, da die Plattform den belegten Platz pro VM nicht meldet; bei einem Windows-Client oder -Server der belegte Platz seiner Volumes, wie sein Agent ihn meldet.",
+    "sizeHint": "Speicherplatz der Maschine. Bei einer VM die bereitgestellte Kapazität, da die Plattform den belegten Platz pro VM nicht meldet; bei einer Maschine mit dem Agent der belegte Platz seiner Volumes, wie sein Agent ihn meldet.",
     "os": "Betriebssystem"
   },
   "actions": {
@@ -90,7 +90,7 @@
     "serversDesc": "Verwenden Sie „Quelle hinzufügen“, um einen Windows- oder Linux-Server zu registrieren — SYS-PROTECT stellt seinen Agenten bereit und inventarisiert die Datenträger.",
     "clearFilters": "Filter zurücksetzen",
     "title": "Noch keine Maschinen",
-    "desc": "Verbinden Sie über „Umgebung hinzufügen“ eine Plattform (VMware vSphere, Microsoft Hyper-V, Proxmox VE) oder installieren Sie den Backup-Agent auf einem Windows-Client oder -Server.",
+    "desc": "Verbinden Sie über „Umgebung hinzufügen“ eine Plattform (VMware vSphere, Microsoft Hyper-V, Proxmox VE) installieren Sie den Backup-Agent auf einer Windows- oder Linux-Maschine oder fügen Sie einen Webserver hinzu.",
     "filteredTitle": "Keine Maschinen entsprechen diesen Filtern",
     "filteredDesc": "Erweitern Sie die Suche, setzen Sie einen Filter zurück oder wählen Sie einen größeren Bereich."
   },
@@ -139,7 +139,7 @@
     "settingsFor": "Einstellungen für {{name}}",
     "empty": "leer",
     "protectedSr": "geschützt",
-    "description": "Ihre Quellen: die Plattformen mit ihren Rechenzentren, Clustern und Hosts sowie die Windows-Clients und -Server, die über den Agent gesichert werden.",
+    "description": "Ihre Quellen: die Plattformen mit ihren Rechenzentren, Clustern und Hosts die Geräte, die über den Agent gesichert werden, und die Webserver.",
     "resizeLabel": "Breite des Bestandsbereichs ändern",
     "componentVersion": "SYS-PROTECT {{version}}",
     "componentVersionTitle": "SYS-PROTECT-Komponenten (abr-pve-backup) {{version}} auf diesem Knoten"
@@ -413,6 +413,14 @@
       "windows": {
         "label": "Windows Client / Server",
         "hint": "Windows 10 oder 11 und Windows Server ab 2016, Datei für Datei gesichert über den SYS-PROTECT-Backup-Agent. Das Gerät meldet sich selbst an, sobald der Agent installiert ist: Hier sind weder Adresse noch Konto nötig."
+      },
+      "linux": {
+        "label": "Linux-Maschine",
+        "hint": "Physisch oder virtuell, Datei für Datei gesichert über den SYS-PROTECT-Agent. Die Maschine meldet sich selbst an, sobald der Agent installiert ist: Hier sind weder Adresse noch Konto nötig."
+      },
+      "web": {
+        "label": "Webserver (SFTP, FTPS, FTP)",
+        "hint": "Die Dateien einer Website beim Hoster oder auf dem eigenen Server, geholt über SFTP, FTPS oder FTP. Installiert wird dort nichts."
       }
     },
     "nameLabel": "Name",
@@ -456,14 +464,26 @@
       "discoveredDesc_other": "{{endpoint}} · {{count}} VMs erkannt",
       "discoveryFailed": "{{platform}} registriert, aber die Erkennung ist fehlgeschlagen"
     },
-    "description": "Verbinden Sie eine Plattform (VMware vSphere, Microsoft Hyper-V oder Proxmox VE) oder Windows-Clients und -Server über den Backup-Agent, damit SYS-PROTECT ihre Maschinen erkennen und schützen kann.",
+    "description": "Verbinden Sie eine Plattform (VMware vSphere, Microsoft Hyper-V oder Proxmox VE), Windows- oder Linux-Maschinen über den Backup-Agent oder einen Webserver, damit SYS-PROTECT sie schützen kann.",
     "windows": {
       "step1": "Laden Sie den Agent herunter: eine sys-protect-agent.msi, in der dieser Server und ein Anmelde-Token bereits eingetragen sind.",
       "step2": "Installieren Sie ihn auf dem Windows-Gerät: per Doppelklick oder mit dem msiexec-Befehl für eine Softwareverteilung.",
       "step3": "Das Gerät erscheint innerhalb einer halben Minute unter Inventar, Windows Client / Server.",
-      "step4": "Legen Sie dafür eine Windows-Dateisicherung an: die Ordner, das Repository und wann.",
+      "step4": "Legen Sie dafür eine Dateisicherung an: die Ordner, das Repository und wann.",
       "note": "Der Agent verbindet sich über HTTPS (Port 443) mit diesem Server und prüft dessen Zertifikat; der Server braucht keinen Zugriff auf das Gerät.",
       "createJob": "Sicherung anlegen"
+    },
+    "linux": {
+      "step1": "Zeigen Sie den Installationsbefehl an: eine Zeile, in der dieser Server und ein Anmelde-Token stehen.",
+      "step2": "Führen Sie ihn als root auf der Linux-Maschine aus. Sie erscheint innerhalb einer halben Minute unter Inventar, Linux.",
+      "step3": "Legen Sie dafür eine Dateisicherung an: die Ordner, das Repository und wann.",
+      "note": "Der Agent verbindet sich über HTTPS (Port 443) mit diesem Server und prüft dessen Zertifikat; der Server braucht keinen Zugriff auf die Maschine."
+    },
+    "web": {
+      "step1": "Geben Sie die Zugangsdaten des Hosters ein: Server, Benutzername und Passwort oder SSH-Schlüssel.",
+      "step2": "Vergleichen Sie den Fingerabdruck des Servers und bestätigen Sie ihn.",
+      "step3": "Legen Sie dafür eine Dateisicherung an: die Ordner, das Repository und wann.",
+      "note": "Die Datenbank einer Website liegt nicht bei ihren Dateien: Lassen Sie den Hoster oder ein Plugin einen Dump in einen gesicherten Ordner schreiben."
     }
   },
   "editEnvironment": {
@@ -845,6 +865,63 @@
     "agentNoJob": "Noch kein Backup-Job schützt diese Maschine.",
     "agentNoBackupYet": "Ein Backup-Job ist eingerichtet, aber noch kein Backup gespeichert.",
     "agentLastFailed": "Das letzte Backup ist fehlgeschlagen; das vorherige bleibt erhalten.",
-    "agentOffline": "Offline"
+    "agentOffline": "Offline",
+    "linuxSource": "Linux",
+    "webSource": "Webserver"
+  },
+  "linuxMachines": {
+    "title": "Linux",
+    "add": "Linux-Maschine hinzufügen",
+    "showCommand": "Befehl anzeigen",
+    "empty": "Noch keine Linux-Maschine. Installieren Sie den Backup-Agent auf einer physischen oder virtuellen Maschine, um ihre Dateien zu sichern.",
+    "dialogDescription": "Der Agent sichert die Dateien einer Linux-Maschine, physisch oder virtuell. Er verbindet sich selbst mit diesem Backup-Server; die Maschine braucht keinen offenen Port.",
+    "run": "Führen Sie diesen Befehl als root auf der Linux-Maschine aus:",
+    "then": "Er richtet den Agent als Dienst ein und meldet die Maschine an; sie erscheint hier innerhalb einer halben Minute.",
+    "validUntil": "Der Befehl gilt bis {{date}}, für beliebig viele Maschinen.",
+    "needs": "Die Maschine braucht systemd und Python ab 3.6, wie Debian, Ubuntu, RHEL, AlmaLinux, Rocky und SUSE sie haben. Laufende Datenbanken werden dateiweise nicht konsistent gesichert: Schreiben Sie vorher einen Dump in einen gesicherten Ordner.",
+    "notServed": "Dieser Backup-Server hat den Linux-Agent noch nicht. Aktualisieren Sie ihn zuerst.",
+    "removeText": "Der Schlüssel des Agents wird ungültig und die Maschine verschwindet aus dem Inventar. Der Agent bleibt installiert, bis er mit sys-protect-agent uninstall entfernt wird; mit einem neuen Befehl kann er sich wieder anmelden."
+  },
+  "webServers": {
+    "title": "Webserver",
+    "add": "Webserver hinzufügen",
+    "edit": "{{name}} bearbeiten",
+    "check": "Verbindung zu {{name}} prüfen",
+    "checked": "{{name}} antwortet und nimmt die Anmeldung an",
+    "checkFailed": "Verbindung zu {{name}} fehlgeschlagen",
+    "reached": "Bei der letzten Verbindung erreicht",
+    "notReached": "Die letzte Verbindung ist fehlgeschlagen",
+    "empty": "Noch kein Webserver. Fügen Sie den FTP- oder SFTP-Zugang einer Website hinzu, um ihre Dateien zu sichern; installiert wird dort nichts.",
+    "dialogDescription": "Dieser Backup-Server meldet sich beim Webserver an und holt die Dateien selbst. Er muss den Webserver über das Netzwerk erreichen; installiert wird dort nichts.",
+    "name": "Name",
+    "namePlaceholder": "Onlineshop",
+    "protocol": "Verbindung",
+    "protocols": {
+      "sftp": "SFTP (über SSH)",
+      "ftps": "FTPS (FTP mit TLS)",
+      "ftp": "FTP (unverschlüsselt)"
+    },
+    "protocolHints": {
+      "sftp": "Verschlüsselt. Erhält Verknüpfungen und Rechte. Nehmen Sie es, wo der Hoster es anbietet.",
+      "ftps": "Verschlüsselt, mit explizitem TLS. Verknüpfungen stehen im Backup, lassen sich aber nicht zurückschreiben.",
+      "ftp": "Passwort und Dateien werden unverschlüsselt übertragen. Nehmen Sie es nur, wenn der Hoster nichts anderes anbietet."
+    },
+    "host": "Server",
+    "unchanged": "unverändert",
+    "key": "Privater SSH-Schlüssel",
+    "keyHint": "Ein Schlüssel ohne Passphrase. Er wird verschlüsselt gespeichert und nie wieder angezeigt.",
+    "useKey": "SSH-Schlüssel statt Passwort verwenden",
+    "usePassword": "Passwort statt SSH-Schlüssel verwenden",
+    "identityUnknown": "Ist das der richtige Server?",
+    "identityChanged": "Der Server zeigt eine andere Identität als bisher",
+    "identityTextSsh": "Das ist der Fingerabdruck seines SSH-Hostschlüssels. Vergleichen Sie ihn mit dem, den Ihr Hoster nennt, und bestätigen Sie dann. Danach wird nur noch dieser Server akzeptiert.",
+    "identityTextTls": "Keine öffentliche Stelle bürgt für sein Zertifikat; das ist der Fingerabdruck. Vergleichen Sie ihn mit dem, den Ihr Hoster nennt, und bestätigen Sie dann. Danach wird nur noch dieses Zertifikat akzeptiert.",
+    "identityChangedText": "Er wurde neu aufgesetzt oder sein Zertifikat erneuert, oder etwas anderes antwortet an seiner Stelle. Bestätigen Sie nur, wenn Ihr Hoster diesen Fingerabdruck nennt.",
+    "connect": "Verbinden und speichern",
+    "trust": "Diesem Server vertrauen und speichern",
+    "added": "{{name}} hinzugefügt",
+    "saved": "{{name}} gespeichert",
+    "backUpNow": "Sicherung anlegen",
+    "removeText": "Seine Zugangsdaten werden hier gelöscht und er verschwindet aus dem Inventar. Am Webserver selbst ändert sich nichts."
   }
 }

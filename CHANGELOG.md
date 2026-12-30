@@ -5,12 +5,17 @@ All notable changes to the AltaStor WebUI are documented in this file.
 ## Unreleased
 
 ### Added
+- Linux machines and web servers in the Inventory, file-backup jobs, group backups and Restore. A Linux machine is
+  added with one command for its root shell; a web server with its SFTP, FTPS or FTP access, whose fingerprint is
+  confirmed first. Its folders are chosen in a browser. A job has either Windows machines or Linux machines and web
+  servers, since their folders are written differently.
 - `/portal-sign-in` opens the console from the provider's portal, in the cloud edition of the appliance.
 - Inventory lists the computers of Active Directory domains, read by the appliance itself or through a device in the
   domain's network, and takes those chosen into a file-backup job. Where the agent is missing, the appliance installs it
   first. A startup script installs it by group policy, for computers without remote management.
 
 ### Changed
+- "Windows file backup" is called "File backup".
 - The Windows agent's installer is offered as `sys-protect-agent.msi`.
 - The dot of a device that is online or running is a stronger green in the dark theme, so that it stands out from the
   grey of an offline one.

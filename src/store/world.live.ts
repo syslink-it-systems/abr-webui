@@ -1497,6 +1497,9 @@ export function createLiveDriver(handle: WorldHandle): WorldDriver {
         await api.createAgentNetworkFolder(agentId, place);
         return null;
       }),
+    saveWebsite: (id, input) => configBackupOutcome(() => api.saveWebsite(id, input)),
+    checkWebsite: (id) => configBackupOutcome(() => api.checkWebsite(id)),
+    browseWebsite: (id, path) => configBackupOutcome(() => api.browseWebsite(id, path)),
     deleteAgent: (id) => configBackupOutcome(async () => {
       await api.deleteAgent(id);
       return null;

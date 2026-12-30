@@ -5,16 +5,21 @@
  * One row of the Inventory list: a machine, whatever source it comes from.
  *
  * A virtual machine comes from a platform (vSphere, Hyper-V, Proxmox VE); a
- * Windows client or server comes from its backup agent. Both are backed up,
- * so both are listed together, with the same columns: the column that differs
- * by source (the host of a VM, the agent of a Windows machine) is "Location".
+ * Windows or Linux machine comes from its backup agent; a web server was entered
+ * with its sign-in. All are backed up, so all are listed together, with the same
+ * columns: the column that differs by source (the host of a VM, the agent of a
+ * machine) is "Location".
  */
-import type { BackupJob, FileBackupStored, ProtectionStatus, VM, WindowsAgent } from "@/types";
+import type { BackupJob, FileBackupStored, MachinePlatform, ProtectionStatus, VM, WindowsAgent } from "@/types";
 // Relative, so `npm test` (plain Node) can load this module.
 import { vmSizeGB } from "../../lib/vmSize.ts";
 
-/** The environment filter's value for the machines that came from an agent. */
-export const AGENT_SOURCE = "agent:windows";
+/** The environment filter's values for the machines that are not a platform's VMs. */
+export const AGENT_SOURCES: Record<MachinePlatform, string> = {
+  windows: "agent:windows",
+  linux: "agent:linux",
+  web: "agent:web",
+};
 
 const GiB = 1024 ** 3;
 
@@ -38,7 +43,7 @@ export interface MachineRow {
   osLabel: string;
   /** A VM that is powered on, an agent that reports. */
   running: boolean;
-  /** For the environment filter: a VM's environment, or AGENT_SOURCE. */
+  /** For the environment filter: a VM's environment, or one of AGENT_SOURCES. */
   sourceId: string;
   vm?: VM;
   agent?: WindowsAgent;
@@ -74,7 +79,8 @@ export function vmRow(
 }
 
 export interface AgentLabels {
-  source: string;
+  sources: Record<MachinePlatform, string>;
+  /** Of a machine with the agent; a web server shows the protocol it is reached with. */
   location: string;
   noJob: string;
   noBackupYet: string;
@@ -143,18 +149,18 @@ export function agentRow(
     kind: "agent",
     id: agent.id,
     name: agent.hostname,
-    detail: [labels.source, agent.address].filter(Boolean).join(" · "),
-    location: labels.location,
+    detail: [labels.sources[agent.platform], agent.address].filter(Boolean).join(" · "),
+    location: agent.website ? agent.website.protocol.toUpperCase() : labels.location,
     sizeGB: usedBytes / GiB,
     backupSizeGB: backupBytes / GiB,
     protection,
     protectionNote,
     lastBackupAt: last?.at ?? null,
     points: null,
-    osFamily: "windows",
+    osFamily: agent.platform === "web" ? "unknown" : agent.platform,
     osLabel: [agent.osName, agent.osVersion].filter(Boolean).join(" "),
     running: agent.status === "online",
-    sourceId: AGENT_SOURCE,
+    sourceId: AGENT_SOURCES[agent.platform],
     agent,
     job,
   };

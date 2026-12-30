@@ -71,7 +71,7 @@
     "backup": "Backup",
     "configBackup": "Configuration backup",
     "inventoryBackup": "Inventory backup",
-    "fileBackup": "Windows file backup",
+    "fileBackup": "File backup",
     "groupBackup": "Group Backup"
   },
   "runType": {
@@ -211,7 +211,7 @@
     "addInventoryJob": "Add inventory backup job",
     "addInventoryJobNeedsInventory": "Connect a Proxmox VE environment first: inventory backups are made of its cluster configuration.",
     "addInventoryJobNeedsRepo": "Add a repository first: inventory backups are stored in repositories.",
-    "addFileJob": "Add Windows file backup",
+    "addFileJob": "Add file backup",
     "addGroupJob": "Add Group Backup",
     "addFileJobNeedsRepo": "Add a repository first: file backups are stored in repositories."
   },
@@ -1590,13 +1590,13 @@
   },
   "fileBackup": {
     "form": {
-      "title": "New Windows file backup",
-      "editTitle": "Edit Windows file backup",
-      "description": "Back up folders of a Windows client or server that has the SYS-PROTECT backup agent. The agent reads the files and sends them through this server into the repository.",
-      "machines": "Windows machines",
-      "machinesHint": "Any number of machines with the backup agent; each gets backups of its own. You can also add them later. Install the agent from Inventory, Windows Client / Server.",
+      "title": "New file backup",
+      "editTitle": "Edit file backup",
+      "description": "Back up folders of Windows and Linux machines with the SYS-PROTECT agent, or of a web server. The files go through this server into the repository.",
+      "machines": "Machines and web servers",
+      "machinesHint": "Any number of machines with the backup agent or web servers; each gets backups of its own. You can also add them later. New ones are added under Inventory.",
       "loadingMachines": "Loading the machines…",
-      "noMachine": "No Windows machine has the backup agent yet. Install it from Inventory, Windows Client / Server, Download agent.",
+      "noMachine": "There is no machine with the backup agent and no web server yet. Add one under Inventory.",
       "offline": "offline",
       "paths": "Folders to back up",
       "pathsHint": "One full path per line, such as C:\\Users or D:\\Data. A whole drive is D:\\.",
@@ -1621,14 +1621,18 @@
       "fullEveryHint": "0: only the first backup is a full one.",
       "fullEveryValue_one": "{{count}} day",
       "fullEveryValue_other": "{{count}} days",
-      "fullEveryNever": "Never, only the first backup is full"
+      "fullEveryNever": "Never, only the first backup is full",
+      "posixPathsHint": "One full path per line, such as /etc or /var/www. The whole machine is /.",
+      "posixExcludesHint": "One per line. A name with * and ? (*.tmp) is left out wherever it is; a path (/home/*/.cache) only there.",
+      "browseWeb": "Browse the web server"
     },
     "errors": {
       "repository": "Choose the repository the backups go into.",
       "paths": "Give at least one folder to back up.",
       "badPath": "{{path}} is not a folder on one of the machine's drives: give a full path such as C:\\Users.",
       "keep": "Keep between {{min}} and {{max}} backups.",
-      "fullEvery": "A new full backup can be taken every 1 to {{max}} days; 0 never takes one."
+      "fullEvery": "A new full backup can be taken every 1 to {{max}} days; 0 never takes one.",
+      "badPosixPath": "{{path}} is not a full path: start with /, as in /var/www, and leave out “..”."
     },
     "details": {
       "keepHint_one": "keeps {{count}} backup",
@@ -1647,26 +1651,38 @@
       "skippedValue_one": "{{count}} file or folder (see the session's warnings)",
       "skippedValue_other": "{{count}} files or folders (see the session's warnings)",
       "name": "Name in the repository"
+    },
+    "browse": {
+      "title": "Folders of the web server",
+      "description": "Open a folder with a click. The plus takes it into the backup, with everything in it.",
+      "server": "Web server",
+      "up": "One folder up",
+      "add": "Back up {{name}}",
+      "addThis": "Back up this folder",
+      "added": "Added",
+      "noFolders": "No folders in here.",
+      "files_one": "{{count}} file in this folder.",
+      "files_other": "{{count}} files in this folder.",
+      "done": "Done"
     }
   },
   "machines": {
-    "count_one": "{{count}} Windows machine",
-    "count_other": "{{count}} Windows machines",
+    "count_one": "{{count}} machine",
+    "count_other": "{{count}} machines",
     "noneYet": "No devices yet",
     "search": "Search machines by name…",
     "noMatch": "No machines match “{{query}}”.",
-    "selectAll": "Select all Windows machines",
     "selected_one": "machine selected",
     "selected_other": "machines selected",
     "addLater": "None selected. You can add machines later.",
     "vms": "Virtual machines",
     "vmsHint": "The VMs of one environment. You can also add them later.",
-    "toggle": "Back up Windows machines too",
-    "toggleHint": "Folders of Windows clients and servers with the backup agent, on this job's schedule, in its repository and backup mode.",
+    "toggle": "Back up machines and web servers too",
+    "toggleHint": "Folders of machines with the backup agent and of web servers, on this job's schedule, in its repository and backup mode.",
     "keep": "Backups to keep per machine",
     "keepHint": "The retention below counts for the VMs only.",
-    "notEncrypted": "The encryption of this job covers its VM backups. The files of the Windows machines are stored unencrypted.",
-    "repositoryType": "Repository {{repository}} cannot hold the files of Windows machines. Choose a local, SMB or S3 repository.",
+    "notEncrypted": "The encryption of this job covers its VM backups. The files of the machines and web servers are stored unencrypted.",
+    "repositoryType": "Repository {{repository}} cannot hold the files of machines. Choose a local, SMB or S3 repository.",
     "emptyPlan": "Nothing is selected yet. The job is saved and starts backing up once you add devices.",
     "emptyJob": "This job has no devices yet, so there is nothing to run. Edit it to add devices.",
     "split": "{{vms}} · {{machines}}",
@@ -1675,7 +1691,13 @@
     "group": {
       "title": "New Group Backup",
       "editTitle": "Edit Group Backup",
-      "description": "One backup plan for several devices: assign VMs and Windows machines from the inventory, now or later. They share the schedule, the repository and the backup mode."
-    }
+      "description": "One backup plan for several devices: assign VMs, machines and web servers from the inventory, now or later. They share the schedule, the repository and the backup mode."
+    },
+    "selectAllOf": "Select all: {{group}}",
+    "groups": {
+      "windows": "Windows machines",
+      "posix": "Linux machines and web servers"
+    },
+    "otherFamily": "Needs a job of its own"
   }
 }

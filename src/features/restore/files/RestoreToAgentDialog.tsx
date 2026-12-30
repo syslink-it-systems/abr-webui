@@ -2,10 +2,11 @@
 // Copyright © 2026 Norvitex OÜ (AltaStor.com)
 
 /**
- * A Windows machine's backup only: write the selection back to a machine with
- * the agent, where each file was or below a folder, keeping or replacing the
- * files that are there. The agent fetches the files from the backup server and
- * writes them; Activity follows the restore (abr-core doc/WindowsAgent.md).
+ * The backup of a machine with the agent or of a web server only: write the
+ * selection back to one, where each file was or below a folder, keeping or
+ * replacing the files that are there. An agent fetches the files from the backup
+ * server and writes them; to a web server the backup server writes them itself.
+ * Activity follows the restore (abr-core doc/WindowsAgent.md, doc/WebServers.md).
  */
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -28,11 +29,12 @@ import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { useAgents } from "@/features/inventory/components/WindowsAgents";
 import type { FileSession, SelectionSize } from "@/types/flr";
+import { familyOf } from "@/features/inventory/platforms";
 import type { SelectedItem } from "./FileBrowser";
 import { flrRefusal, formatBytes, useFlr } from "./lib";
 
 /** A folder on a drive of the machine, as the backup server takes it: D:\Restore, not a share. */
-const TARGET_FOLDER = /^[A-Za-z]:[\\/](?:[^<>:"|?*\x00-\x1f]+[\\/]?)*$/;
+const WINDOWS_FOLDER = /^[A-Za-z]:[\\/](?:[^<>:"|?*\x00-\x1f]+[\\/]?)*$/;
 
 export function RestoreToAgentDialog({
   open,
@@ -49,10 +51,14 @@ export function RestoreToAgentDialog({
 }) {
   const { t } = useTranslation("restore");
   const flr = useFlr();
-  const { data: agents = [] } = useAgents();
+  const { data } = useAgents();
+  // What the backup holds decides where it can go: a Linux machine's files have no place on a Windows drive
+  const windows = !session.os.some((os) => os.type === "linux");
+  const agents = (data ?? []).filter((a) => familyOf(a.platform) === (windows ? "windows" : "posix"));
+  const defaultFolder = windows ? "C:\\Restore" : "/restore";
   const [agentId, setAgentId] = useState(session.vmId ?? "");
   const [where, setWhere] = useState<"original" | "folder">("folder");
-  const [folder, setFolder] = useState("C:\\Restore");
+  const [folder, setFolder] = useState(defaultFolder);
   const [overwrite, setOverwrite] = useState(false);
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState<string | null>(null);
@@ -61,14 +67,16 @@ export function RestoreToAgentDialog({
     if (open) {
       setAgentId(session.vmId ?? "");
       setWhere("folder");
-      setFolder("C:\\Restore");
+      setFolder(defaultFolder);
       setOverwrite(false);
       setStarted(null);
     }
-  }, [open, session.vmId]);
+  }, [open, session.vmId, defaultFolder]);
 
-  const folderOk = where === "original" || (TARGET_FOLDER.test(folder.trim()) && !folder.includes(".."));
+  const folderOk = where === "original" || ((windows ? WINDOWS_FOLDER.test(folder.trim()) : /^\/[^\x00-\x1f]*$/.test(folder.trim())) &&
+      !folder.split(/[\\/]/).includes(".."));
   const agent = agents.find((a) => a.id === agentId);
+  const toWeb = agent?.platform === "web";
 
   const submit = async () => {
     setBusy(true);
@@ -106,7 +114,7 @@ export function RestoreToAgentDialog({
 
         {started ? (
           <div className="space-y-3 text-sm" data-testid="file-restore-started">
-            <p>{t("flr.toAgent.startedText", { name: agent?.hostname ?? session.vmName })}</p>
+            <p>{t(toWeb ? "flr.toAgent.startedTextWeb" : "flr.toAgent.startedText", { name: agent?.hostname ?? session.vmName })}</p>
             <Button asChild variant="outline" size="sm">
               <Link to={`/activity?session=${encodeURIComponent(started)}`}>{t("flr.toAgent.follow")}</Link>
             </Button>
@@ -130,7 +138,7 @@ export function RestoreToAgentDialog({
                 </SelectContent>
               </Select>
               {agent && agent.status !== "online" && (
-                <p className="text-[11px] text-warning-text">{t("flr.toAgent.offline")}</p>
+                <p className="text-[11px] text-warning-text">{t(toWeb ? "flr.toAgent.offlineWeb" : "flr.toAgent.offline")}</p>
               )}
             </div>
 
@@ -153,7 +161,7 @@ export function RestoreToAgentDialog({
                   />
                   <span className="min-w-0 flex-1">
                     <span className="block font-medium">{t(`flr.toAgent.${value}`)}</span>
-                    <span className="block text-xs text-muted-foreground">{t(`flr.toAgent.${value}Hint`)}</span>
+                    <span className="block text-xs text-muted-foreground">{t(value === "folder" && !windows ? "flr.toAgent.folderHintPosix" : `flr.toAgent.${value}Hint`)}</span>
                     {value === "folder" && where === "folder" && (
                       <Input
                         value={folder}
@@ -166,7 +174,7 @@ export function RestoreToAgentDialog({
                   </span>
                 </label>
               ))}
-              {!folderOk && <p className="text-[11px] text-danger-text">{t("flr.toAgent.folderInvalid")}</p>}
+              {!folderOk && <p className="text-[11px] text-danger-text">{t(windows ? "flr.toAgent.folderInvalid" : "flr.toAgent.folderInvalidPosix")}</p>}
             </fieldset>
 
             <label className="flex cursor-pointer items-start gap-2 text-sm">

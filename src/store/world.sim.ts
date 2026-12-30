@@ -2166,6 +2166,9 @@ export function createSimDriver(handle: WorldHandle): WorldDriver {
     listAgentBackups: (agentId) => Promise.resolve({ ok: true, value: simAgents.backups(agentId) }),
     browseAgentNetwork: (agentId, place) => Promise.resolve(simAgents.browse(agentId, place)),
     createAgentNetworkFolder: (agentId, place) => Promise.resolve(simAgents.makeFolder(agentId, place)),
+    saveWebsite: (id, input) => Promise.resolve(simAgents.saveWebsite(id, input)),
+    checkWebsite: (id) => Promise.resolve(simAgents.checkWebsite(id)),
+    browseWebsite: (id, path) => Promise.resolve(simAgents.browseWebsite(id, path)),
     deleteAgent: (id) => {
       simAgents.remove(id);
       return Promise.resolve({ ok: true, value: null });

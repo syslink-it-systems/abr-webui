@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright © 2026 Norvitex OÜ (AltaStor.com)
 
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { AlertCircle, Clock, Database, DatabaseBackup, Filter, FolderOpen, Layers, Monitor, Play } from "@/lib/icons";
@@ -103,7 +103,7 @@ function FileBackupForm({ existing }: { existing?: BackupJob }) {
   const [nameEdited, setNameEdited] = useState(!!existing);
   const [touched, setTouched] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const set = (patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch }));
+  const set = useCallback((patch: Partial<FormState>) => setForm((f) => ({ ...f, ...patch })), []);
   const setSchedule = (patch: Partial<FullScheduleForm>) => setForm((f) => ({ ...f, schedule: { ...f.schedule, ...patch } }));
 
   const machineName = (id: string) =>
@@ -112,12 +112,12 @@ function FileBackupForm({ existing }: { existing?: BackupJob }) {
   const name = nameEdited
     ? form.name
     : uniqueJobName(
-        machineNames.length === 1 ? `Files ${machineNames[0]}` : "Windows files",
+        machineNames.length === 1 ? `Files ${machineNames[0]}` : "File backup",
         new Set(jobs.map((j) => j.name.trim().toLowerCase())),
       );
   const repository = repositories.find((r) => r.id === form.repositoryId);
   const takesChanges = form.backupMode !== "full";
-  const files = useWindowsFiles(form, takesChanges);
+  const files = useWindowsFiles(form, takesChanges, set);
   const { paths, excludes, keep, keepValid } = files;
   const oldAgents = useOldAgentsWarning(form.agentIds, takesChanges);
 
@@ -219,11 +219,11 @@ function FileBackupForm({ existing }: { existing?: BackupJob }) {
             <MachinePicker selected={form.agentIds} stored={stored?.agents} onChange={(agentIds) => set({ agentIds })} />
           </FormCard>
 
-          <FormCard icon={FolderOpen} title={t("fileBackup.form.paths")} hint={t("fileBackup.form.pathsHint")}>
+          <FormCard icon={FolderOpen} title={t("fileBackup.form.paths")} hint={files.pathsHint}>
             <PathsField form={form} value={files} onChange={set} touched={touched} />
           </FormCard>
 
-          <FormCard icon={Filter} title={t("fileBackup.form.excludes")} hint={t("fileBackup.form.excludesHint")}>
+          <FormCard icon={Filter} title={t("fileBackup.form.excludes")} hint={files.excludesHint}>
             <ExcludesField form={form} onChange={set} />
           </FormCard>
 

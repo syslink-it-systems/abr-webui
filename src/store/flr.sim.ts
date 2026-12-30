@@ -458,15 +458,15 @@ export const flrSim: FlrClient = {
     const world = useWorldStore.getState();
     const filePoint = parseSimFilePointId(restorePointId);
     const listed = filePoint ? await world.listAgents() : null;
-    const agentName = listed?.ok ? listed.value.find((a) => a.id === filePoint?.agentId)?.hostname : undefined;
+    const agent = listed?.ok ? listed.value.find((a) => a.id === filePoint?.agentId) : undefined;
     const point = filePoint
       ? {
           id: restorePointId,
           vmId: filePoint.agentId,
-          vmName: agentName ?? filePoint.agentId,
+          vmName: agent?.hostname ?? filePoint.agentId,
           createdAt: filePoint.at,
           repositoryId: "repo-primary",
-          windows: true,
+          windows: (agent?.platform ?? "windows") === "windows",
         }
       : world.restorePoints.find((p) => p.id === restorePointId);
     if (!point) refuse(404, "restore_point_not_found", `Restore point ${restorePointId} not found`);
@@ -615,7 +615,7 @@ export const flrSim: FlrClient = {
   async restoreToAgent(sessionId, { items }) {
     const s = using(sessionId);
     if (!s.restorePointId.startsWith("files:"))
-      refuse(422, "flr_restore_not_supported", "Only the backup of a Windows machine with the agent can be restored to a machine from here");
+      refuse(422, "flr_restore_not_supported", "Only the backup of a machine with the agent or of a web server can be restored to one from here");
     if (!items.length) refuse(422, "invalid_argument", "items lists the files and folders");
     await delay(300);
     return { sessionId: `sim-file-restore-${Date.now().toString(36)}` };

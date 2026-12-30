@@ -149,6 +149,8 @@ import type {
   HistorySettings,
   HistoryUpdateResult,
   WinrmProtocol,
+  WebsiteFolder,
+  WebsiteInput,
   WindowsAgent,
   NetworkDevice,
   NetworkEntry,
@@ -5205,8 +5207,24 @@ function mapAgent(raw: unknown): WindowsAgent {
   const a = asDict(raw);
   const size = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
   const kind = str(a.os_kind);
+  const platform = str(a.platform);
+  const site = asDict(a.website);
+  const protocol = str(site.protocol);
   return {
     id: str(a.id),
+    platform: platform === "linux" || platform === "web" ? platform : "windows",
+    website:
+      platform === "web"
+        ? {
+            protocol: protocol === "ftps" || protocol === "ftp" ? protocol : "sftp",
+            host: str(site.host),
+            port: size(site.port),
+            username: str(site.username),
+            fingerprint: str(site.fingerprint),
+            usesKey: site.uses_key === true,
+            message: str(site.message),
+          }
+        : null,
     hostname: str(a.hostname),
     domain: str(a.domain),
     osName: str(a.os_name),
@@ -5238,6 +5256,52 @@ function mapAgent(raw: unknown): WindowsAgent {
 export async function listAgents(): Promise<WindowsAgent[]> {
   const res = asDict(await request<Dict>("/agents"));
   return (Array.isArray(res.items) ? res.items : []).map(mapAgent);
+}
+
+/* ------------------- web servers (abr-core doc/WebServers.md) ------------------- */
+
+/** Adds a web server, or changes one, once the appliance has signed in to it
+ *  (`POST /websites`, `PUT /websites/{id}`). */
+export async function saveWebsite(id: string | null, input: WebsiteInput): Promise<WindowsAgent> {
+  return mapAgent(
+    await request<Dict>(id ? `/websites/${encodeURIComponent(id)}` : "/websites", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify({
+        name: input.name,
+        protocol: input.protocol,
+        host: input.host,
+        port: input.port,
+        username: input.username,
+        ...(input.password && { password: input.password }),
+        ...(input.privateKey && { private_key: input.privateKey }),
+        ...(input.fingerprint && { fingerprint: input.fingerprint }),
+      }),
+    }),
+  );
+}
+
+/** Signs in to a web server again (`POST /websites/{id}/check`). */
+export async function checkWebsite(id: string): Promise<WindowsAgent> {
+  return mapAgent(await request<Dict>(`/websites/${encodeURIComponent(id)}/check`, { method: "POST" }));
+}
+
+/** The folders in a folder of a web server; empty: where the account starts. */
+export async function browseWebsite(id: string, path: string): Promise<WebsiteFolder> {
+  const res = asDict(
+    await request<Dict>(`/websites/${encodeURIComponent(id)}/folders`, {
+      method: "POST",
+      body: JSON.stringify(path ? { path } : {}),
+    }),
+  );
+  return {
+    path: str(res.path),
+    parent: strOrNull(res.parent),
+    folders: (Array.isArray(res.folders) ? res.folders : []).map((item) => {
+      const folder = asDict(item);
+      return { name: str(folder.name), path: str(folder.path) };
+    }),
+    files: typeof res.files === "number" ? res.files : 0,
+  };
 }
 
 function networkPlaceBody(place: NetworkPlace): string {
@@ -5312,6 +5376,7 @@ export async function createAgentRegistrationToken(validDays?: number): Promise<
     serverUrl: str(res.server_url),
     thumbprint: strOrNull(res.thumbprint),
     installCommand: str(res.install_command),
+    linuxInstallCommand: str(res.linux_install_command),
     installerAvailable: res.installer_available !== false,
   };
 }

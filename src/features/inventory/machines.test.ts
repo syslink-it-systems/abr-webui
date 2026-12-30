@@ -6,10 +6,10 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import type { BackupJob, WindowsAgent } from "@/types";
-import { AGENT_SOURCE, agentRow, rowLink } from "./machines.ts";
+import { AGENT_SOURCES, agentRow, rowLink } from "./machines.ts";
 
 const labels = {
-  source: "Windows Client / Server",
+  sources: { windows: "Windows Client / Server", linux: "Linux", web: "Web server" },
   location: "Backup agent",
   noJob: "no job",
   noBackupYet: "no backup yet",
@@ -20,6 +20,8 @@ const GiB = 1024 ** 3;
 
 const agent: WindowsAgent = {
   id: "agt-1",
+  platform: "windows",
+  website: null,
   hostname: "PC-01",
   domain: "",
   osName: "Windows 11 Pro",
@@ -62,11 +64,27 @@ function fileJob(id: string, at: string | null, lastStatus: BackupJob["lastStatu
 }
 
 describe("agentRow", () => {
+  test("a Linux machine and a web server are sources of their own", () => {
+    const linux = agentRow({ ...agent, platform: "linux", osName: "Debian GNU/Linux 12" }, [], labels);
+    assert.equal(linux.osFamily, "linux");
+    assert.equal(linux.sourceId, AGENT_SOURCES.linux);
+    assert.equal(linux.detail, "Linux · 192.168.1.20");
+    assert.equal(linux.location, "Backup agent");
+
+    const website = { protocol: "sftp", host: "www.example.com", port: 22, username: "web", fingerprint: "", usesKey: false, message: "" } as const;
+    const web = agentRow({ ...agent, platform: "web", website, address: website.host, osName: "", osVersion: "", volumes: [] }, [], labels);
+    assert.equal(web.osFamily, "unknown");
+    assert.equal(web.sourceId, AGENT_SOURCES.web);
+    assert.equal(web.detail, "Web server · www.example.com");
+    assert.equal(web.location, "SFTP");
+    assert.equal(web.sizeGB, 0);
+  });
+
   test("a machine without a backup job is unprotected and links to a new one", () => {
     const row = agentRow(agent, [fileJob("other", null, null, "agt-2")], labels);
     assert.equal(row.protection, "unprotected");
     assert.equal(row.protectionNote, "no job");
-    assert.equal(row.sourceId, AGENT_SOURCE);
+    assert.equal(row.sourceId, AGENT_SOURCES.windows);
     assert.equal(row.osFamily, "windows");
     assert.equal(row.running, true);
     assert.equal(row.sizeGB, 40);

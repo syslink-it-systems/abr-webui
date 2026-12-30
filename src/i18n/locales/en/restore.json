@@ -751,20 +751,24 @@
       "started": "Restore to {{name}} started",
       "startedText": "The agent of {{name}} fetches the files and writes them; Activity shows how far it is and what it could not write.",
       "follow": "Follow in Activity",
-      "failed": "The restore could not start"
+      "failed": "The restore could not start",
+      "folderHintPosix": "Each file keeps its folders below it: /restore/var/www/…",
+      "folderInvalidPosix": "Enter a full path, such as /restore, without “..”.",
+      "offlineWeb": "The last connection to this web server failed. Check it under Inventory first.",
+      "startedTextWeb": "This server writes the files to {{name}}; Activity shows how far it is and what it could not write."
     }
   },
   "source": {
     "label": "What to restore",
     "vms": "Virtual machines",
-    "agents": "Windows Client / Server"
+    "agents": "Machines and web servers"
   },
   "agent": {
-    "machines": "Windows clients and servers",
-    "machinesDesc": "Machines backed up file by file through the SYS-PROTECT agent.",
+    "machines": "Machines and web servers",
+    "machinesDesc": "Backed up file by file, through the SYS-PROTECT agent or over SFTP and FTP.",
     "loading": "Loading machines…",
-    "noMachines": "No machine with the agent yet",
-    "noMachinesDesc": "Install the backup agent on a Windows client or server, under Inventory, to back up and restore its files.",
+    "noMachines": "No machine and no web server yet",
+    "noMachinesDesc": "Install the backup agent on a Windows or Linux machine, or add a web server, under Inventory.",
     "toInventory": "Go to Inventory",
     "windows": "Windows",
     "online": "online",
@@ -773,7 +777,7 @@
     "backupsDesc": "Open a backup to browse its files, download them or write them back to a machine.",
     "loadingBackups": "Loading backups…",
     "noBackups": "No backup of this machine yet",
-    "noBackupsDesc": "Create a Windows file backup for it; each run it keeps is a backup to restore from.",
+    "noBackupsDesc": "Create a file backup for it; each run it keeps is a backup to restore from.",
     "createJob": "Create a file backup",
     "unknownTime": "Unknown time",
     "newest": "newest",
