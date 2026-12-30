@@ -2,8 +2,8 @@
 // Copyright © 2026 Norvitex OÜ (AltaStor.com)
 
 /**
- * Restore → Windows Client / Server: the machines backed up through the agent,
- * and the stored backups of the one picked. A backup opens in the file
+ * Restore → Machines and web servers: what is backed up file by file, and the
+ * stored backups of the one picked. A backup opens in the file
  * browser, as a VM's restore point does, where its files are downloaded or
  * written back to a machine (abr-core doc/WindowsAgent.md).
  */
@@ -22,6 +22,7 @@ import { backupKindLabel } from "@/lib/run-type";
 import { cn } from "@/lib/utils";
 import { useCan } from "@/store/permissions";
 import { useWorldStore } from "@/store/world";
+import { MachineGlyph } from "@/features/inventory/components/MachineGlyph";
 import { useAgents } from "@/features/inventory/components/WindowsAgents";
 import type { AgentBackupPoint, WindowsAgent } from "@/types";
 import { fileSessionPath, flrRefusal, formatBytes, useFlr } from "../files/lib";
@@ -94,7 +95,7 @@ function MachineRow({ agent, selected, onSelect }: { agent: WindowsAgent; select
         )}
       >
         <span className="relative flex h-7 w-7 shrink-0 items-center justify-center bg-muted/60 text-muted-foreground">
-          <Monitor className="h-3.5 w-3.5" />
+          <MachineGlyph platform={agent.platform} className="h-3.5 w-3.5" />
           <span
             className={cn(
               "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-card",
@@ -105,7 +106,9 @@ function MachineRow({ agent, selected, onSelect }: { agent: WindowsAgent; select
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{agent.hostname}</span>
           <span className="block truncate text-xs text-muted-foreground">
-            {agent.osName || t("agent.windows")} · {online ? t("agent.online") : t("agent.offline")}
+            {agent.website
+              ? `${agent.website.protocol.toUpperCase()} · ${agent.address}`
+              : `${agent.osName || t("agent.windows")} · ${t(online ? "agent.online" : "agent.offline")}`}
           </span>
         </span>
         <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground/50 group-hover:text-primary" />

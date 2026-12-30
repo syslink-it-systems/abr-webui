@@ -6,7 +6,6 @@ import { useTranslation } from "react-i18next";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { type ColumnDef } from "@tanstack/react-table";
 import {
-  Monitor,
   Plus,
   RefreshCw,
   Search,
@@ -37,7 +36,7 @@ import { TimeStamp } from "@/components/TimeStamp";
 import { PROTECTION_META } from "@/lib/status";
 import { useWorldStore } from "@/store/world";
 import { useUiStore } from "@/store/ui";
-import type { Environment, ProtectionStatus, VM } from "@/types";
+import type { Environment, MachinePlatform, ProtectionStatus, VM } from "@/types";
 import { VmIcon } from "./components/VmIcon";
 import { ProxmoxVmMarks } from "./components/ProxmoxVmMarks";
 import {
@@ -53,7 +52,10 @@ import { EditEnvironmentDialog } from "./components/EditEnvironmentDialog";
 import { DeleteEnvironmentDialog } from "./components/DeleteEnvironmentDialog";
 import { WindowsAgentsCard, useAgents } from "./components/WindowsAgents";
 import { DirectoriesCard } from "./components/Directories";
-import { AGENT_SOURCE, agentRow, rowLink, vmRow, type MachineRow } from "./machines";
+import { LinuxMachinesCard } from "./components/LinuxMachines";
+import { MachineGlyph } from "./components/MachineGlyph";
+import { WebServersCard } from "./components/WebServers";
+import { AGENT_SOURCES, agentRow, rowLink, vmRow, type MachineRow } from "./machines";
 import { InventoryBackupsDialog } from "@/features/inventory-backups/InventoryBackupsDialog";
 import { buildTree, collectVmIds, type TreeNode } from "./topology";
 import { restoreLink } from "@/features/restore/link";
@@ -99,6 +101,13 @@ function isProtectionStatus(v: string | null): v is ProtectionStatus {
   return v === "protected" || v === "warning" || v === "unprotected";
 }
 
+const MACHINE_PLATFORMS: MachinePlatform[] = ["windows", "linux", "web"];
+const PLATFORM_LABEL = {
+  windows: "machines.agentSource",
+  linux: "machines.linuxSource",
+  web: "machines.webSource",
+} as const;
+
 export default function InventoryPage() {
   const { t } = useTranslation("inventory");
   const navigate = useNavigate();
@@ -113,8 +122,8 @@ export default function InventoryPage() {
   const jobs = useWorldStore((s) => s.jobs);
   const restorePoints = useWorldStore((s) => s.restorePoints);
   const rescanEnvironment = useWorldStore((s) => s.rescanEnvironment);
-  // Windows clients and servers, from their backup agents: machines of a
-  // source of their own, listed beside the VMs.
+  // Windows and Linux machines, from their backup agents, and web servers:
+  // sources of their own, listed beside the VMs.
   const { data: agents = [] } = useAgents();
   const canAdd = useCan("inventory.create");
   const canRescan = useCan("inventory.rescan");
@@ -173,10 +182,14 @@ export default function InventoryPage() {
   }, [restorePoints]);
 
   // Every machine, whatever its source: the VMs of the platforms, then the
-  // Windows clients and servers of the agents.
+  // Windows and Linux machines of the agents and the web servers.
   const rows = useMemo<MachineRow[]>(() => {
     const labels = {
-      source: t("machines.agentSource"),
+      sources: {
+        windows: t("machines.agentSource"),
+        linux: t("machines.linuxSource"),
+        web: t("machines.webSource"),
+      },
       location: t("machines.agentLocation"),
       noJob: t("machines.agentNoJob"),
       noBackupYet: t("machines.agentNoBackupYet"),
@@ -332,7 +345,7 @@ export default function InventoryPage() {
           const r = row.original;
           return (
             <div className="flex items-center gap-2.5">
-              {r.vm ? <VmIcon vm={r.vm} /> : <AgentIcon running={r.running} />}
+              {r.vm ? <VmIcon vm={r.vm} /> : <AgentIcon platform={r.agent!.platform} running={r.running} />}
               <div className="min-w-0 max-w-[240px]">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate font-medium">{r.name}</span>
@@ -367,7 +380,10 @@ export default function InventoryPage() {
         meta: { tooltip: t("table.sizeHint") },
         accessorFn: (r) => r.sizeGB,
         cell: ({ row }) => (
-          <span className="nums text-sm">{formatStorage(row.original.sizeGB, 0)}</span>
+          <span className="nums text-sm">
+            {/* Nobody counted a web server's files before its first backup */}
+            {row.original.agent?.platform === "web" ? "–" : formatStorage(row.original.sizeGB, 0)}
+          </span>
         ),
       },
       {
@@ -618,9 +634,11 @@ export default function InventoryPage() {
                     {e.name}
                   </SelectItem>
                 ))}
-                {agents.length > 0 && (
-                  <SelectItem value={AGENT_SOURCE}>{t("machines.agentSource")}</SelectItem>
-                )}
+                {MACHINE_PLATFORMS.filter((platform) => agents.some((a) => a.platform === platform)).map((platform) => (
+                  <SelectItem key={platform} value={AGENT_SOURCES[platform]}>
+                    {t(PLATFORM_LABEL[platform])}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
 
@@ -662,15 +680,15 @@ export default function InventoryPage() {
       </div>
 
       {/* Body: the sources on the left — the estate tree of the platforms,
-          scoping the list, and the agents' Windows machines — and every
-          machine on the right. */}
+          scoping the list, and the agents' machines and the web servers —
+          and every machine on the right. */}
       <div
         ref={treeRow.rowRef}
         className="grid gap-4 lg:grid-cols-[var(--estate-w)_minmax(0,1fr)]"
         style={{ "--estate-w": `${treeRow.width}px` } as React.CSSProperties}
       >
-        {/* The estate tree, and under it the Windows clients and servers backed
-            up through the agent: a source with machines, not VMs. */}
+        {/* The estate tree, and under it the machines backed up through the
+            agent and the web servers: sources with machines, not VMs. */}
         <div className="flex h-max min-w-0 flex-col gap-4">
           {/* `relative` anchors the drag strip, which sits in the grid gap. */}
           <Card className="relative h-max overflow-visible">
@@ -695,6 +713,8 @@ export default function InventoryPage() {
           </Card>
           <div className="space-y-4">
             <WindowsAgentsCard />
+            <LinuxMachinesCard />
+            <WebServersCard />
             <DirectoriesCard />
           </div>
         </div>
@@ -790,18 +810,18 @@ function ScopeHeader({
 }
 
 
-/** A Windows machine backed up through its agent: the Windows mark, with a dot
- *  for whether the agent reports, as a VM's icon has one for its power. */
-function AgentIcon({ running }: { running: boolean }) {
+/** A machine backed up through its agent, or a web server: its platform's mark,
+ *  with a dot for whether it answers, as a VM's icon has one for its power. */
+function AgentIcon({ platform, running }: { platform: MachinePlatform; running: boolean }) {
   const { t } = useTranslation("inventory");
   const status = running ? t("windowsAgents.online") : t("machines.agentOffline");
   return (
-    <Hint label={`${t("machines.agentSource")} · ${status}`}>
+    <Hint label={`${t(PLATFORM_LABEL[platform])} · ${status}`}>
       <span
         className="relative flex h-7 w-7 shrink-0 items-center justify-center bg-muted/60 text-muted-foreground"
-        aria-label={`${t("machines.agentSource")}, ${status}`}
+        aria-label={`${t(PLATFORM_LABEL[platform])}, ${status}`}
       >
-        <Monitor className="h-3.5 w-3.5" />
+        <MachineGlyph platform={platform} className="h-3.5 w-3.5" />
         <span
           className={cn(
             "absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full ring-2 ring-card",

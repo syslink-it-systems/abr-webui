@@ -2281,9 +2281,55 @@ export interface AgentVolume {
   freeBytes: number | null;
 }
 
-/** A Windows client or server whose backup agent signed up with the appliance. */
+/** What a machine of the agents' inventory is: a Windows or a Linux machine with
+ *  the agent, or a web server, whose files the appliance fetches itself. */
+export type MachinePlatform = "windows" | "linux" | "web";
+
+/** "ftps": FTP with TLS. "ftp" sends the password unencrypted. */
+export type WebsiteProtocol = "sftp" | "ftps" | "ftp";
+
+/** How the appliance signs in to a web server. */
+export interface WebsiteAccess {
+  protocol: WebsiteProtocol;
+  host: string;
+  port: number | null;
+  username: string;
+  /** The confirmed SSH host key or certificate; empty where none was needed. */
+  fingerprint: string;
+  /** Signs in with an SSH key instead of a password. */
+  usesKey: boolean;
+  /** Why the last connection failed; empty when it worked. */
+  message: string;
+}
+
+/** A web server to add, or what changes of one (`/websites`). */
+export interface WebsiteInput {
+  name: string;
+  protocol: WebsiteProtocol;
+  host: string;
+  port: number;
+  username: string;
+  /** Left out on a change: the stored one stays, as long as it leads to the same place. */
+  password?: string;
+  privateKey?: string;
+  /** Confirms the identity that the refusal website_unknown_identity named. */
+  fingerprint?: string;
+}
+
+/** A folder of a web server, with the folders in it (`POST /websites/{id}/folders`). */
+export interface WebsiteFolder {
+  path: string;
+  parent: string | null;
+  folders: { name: string; path: string }[];
+  files: number;
+}
+
+/** A Windows or Linux machine whose backup agent signed up with the appliance, or a web server. */
 export interface WindowsAgent {
   id: string;
+  platform: MachinePlatform;
+  /** Only of a web server. */
+  website: WebsiteAccess | null;
   hostname: string;
   domain: string;
   osName: string;
@@ -2422,5 +2468,7 @@ export interface AgentRegistrationToken {
   serverUrl: string;
   thumbprint: string | null;
   installCommand: string;
+  /** For a root shell on a Linux machine; empty: an appliance without the Linux agent. */
+  linuxInstallCommand: string;
   installerAvailable: boolean;
 }

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright © 2026 Norvitex OÜ (AltaStor.com)
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -843,10 +843,11 @@ function JobWizard({
   );
   const jobName = nameEdited ? form.name : autoName;
 
-  // ----- Windows machines -----
+  // ----- Machines with the agent, and web servers -----
   const hasFiles = !isCopy && !isReplication && filesOn;
   const filesTakeChanges = form.backupMode !== "full";
-  const files = useWindowsFiles(filesForm, filesTakeChanges);
+  const changeFiles = useCallback((patch: Partial<WindowsFilesForm>) => setFilesForm((f) => ({ ...f, ...patch })), []);
+  const files = useWindowsFiles(filesForm, filesTakeChanges, changeFiles);
   const machineCount = hasFiles ? filesForm.agentIds.length : 0;
   const oldAgents = useOldAgentsWarning(filesForm.agentIds, filesTakeChanges);
 
@@ -1585,7 +1586,7 @@ function JobWizard({
                       <MachinePicker
                         selected={filesForm.agentIds}
                         stored={storedFiles?.agents}
-                        onChange={(agentIds) => setFilesForm((f) => ({ ...f, agentIds }))}
+                        onChange={(agentIds) => changeFiles({ agentIds })}
                       />
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div className="space-y-1.5">
@@ -1593,22 +1594,22 @@ function JobWizard({
                           <PathsField
                             form={filesForm}
                             value={files}
-                            onChange={(patch) => setFilesForm((f) => ({ ...f, ...patch }))}
+                            onChange={changeFiles}
                             touched={filesTouched}
                           />
-                          <p className="text-xs text-muted-foreground">{t("fileBackup.form.pathsHint")}</p>
+                          <p className="text-xs text-muted-foreground">{files.pathsHint}</p>
                         </div>
                         <div className="space-y-1.5">
                           <Label htmlFor="file-job-excludes">{t("fileBackup.form.excludes")}</Label>
-                          <ExcludesField form={filesForm} onChange={(patch) => setFilesForm((f) => ({ ...f, ...patch }))} />
-                          <p className="text-xs text-muted-foreground">{t("fileBackup.form.excludesHint")}</p>
+                          <ExcludesField form={filesForm} onChange={changeFiles} />
+                          <p className="text-xs text-muted-foreground">{files.excludesHint}</p>
                         </div>
                         <div className="space-y-1.5">
                           <Label htmlFor="file-job-keep">{t("machines.keep")}</Label>
                           <KeepField
                             form={filesForm}
                             value={files}
-                            onChange={(patch) => setFilesForm((f) => ({ ...f, ...patch }))}
+                            onChange={changeFiles}
                           />
                           <p className="text-xs text-muted-foreground">{t("machines.keepHint")}</p>
                         </div>
@@ -1616,7 +1617,7 @@ function JobWizard({
                           <FullEveryField
                             form={filesForm}
                             value={files}
-                            onChange={(patch) => setFilesForm((f) => ({ ...f, ...patch }))}
+                            onChange={changeFiles}
                           />
                         )}
                       </div>

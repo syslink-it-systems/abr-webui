@@ -12,7 +12,7 @@
  * signs it up. The plain MSI and its msiexec line are there for a software
  * deployment. The key button lists the tokens that still work, to revoke them.
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -34,7 +34,7 @@ import { qk } from "@/lib/query";
 import { cn } from "@/lib/utils";
 import { useCan } from "@/store/permissions";
 import { useWorldStore } from "@/store/world";
-import type { AgentRegistrationToken, WindowsAgent } from "@/types";
+import type { AgentRegistrationToken, MachinePlatform, WindowsAgent } from "@/types";
 
 /** Agents report every 30 s; the list follows a little behind. */
 const REFRESH_MS = 30_000;
@@ -55,13 +55,19 @@ export function useAgents() {
   });
 }
 
+/** The machines of one platform; the list is the same request for all of them. */
+export function useMachines(platform: MachinePlatform) {
+  const { data, ...query } = useAgents();
+  return { ...query, machines: useMemo(() => (data ?? []).filter((a) => a.platform === platform), [data, platform]) };
+}
+
 /** The Inventory page's card for Windows clients and servers. */
 export function WindowsAgentsCard() {
   const { t } = useTranslation("inventory");
   const [downloadOpen, setDownloadOpen] = useState(false);
   const [tokensOpen, setTokensOpen] = useState(false);
   const [removing, setRemoving] = useState<WindowsAgent | null>(null);
-  const { data: agents = [], isLoading, error } = useAgents();
+  const { machines: agents, isLoading, error } = useMachines("windows");
   const canDelete = useCan("inventory.delete");
   const online = agents.filter((a) => a.status === "online").length;
 
@@ -146,19 +152,27 @@ export function WindowsAgentsCard() {
   );
 }
 
-function formatMoment(iso: string, language: string): string {
+export function formatMoment(iso: string, language: string): string {
   const moment = new Date(iso);
   return Number.isNaN(moment.getTime())
     ? iso
     : moment.toLocaleString(language, { dateStyle: "medium", timeStyle: "short" });
 }
 
-function AgentRow({ agent, onRemove }: { agent: WindowsAgent; onRemove?: () => void }) {
+export function AgentRow({ agent, onRemove }: { agent: WindowsAgent; onRemove?: () => void }) {
   const { t, i18n } = useTranslation("inventory");
   const navigate = useNavigate();
   const canCreateJob = useCan("job.create");
   const isOnline = agent.status === "online";
   const volumes = agent.volumes.map((v) => v.mountPoint.replace(/\\$/, "")).join(" ");
+  const kind =
+    agent.platform === "linux"
+      ? agent.osName
+      : agent.osKind === "server"
+        ? t("windowsAgents.server")
+        : agent.osKind === "client"
+          ? t("windowsAgents.client")
+          : agent.osName;
   const details = [
     agent.osName,
     agent.domain,
@@ -181,7 +195,7 @@ function AgentRow({ agent, onRemove }: { agent: WindowsAgent; onRemove?: () => v
           <p className="truncate text-sm text-foreground">{agent.hostname}</p>
         </Hint>
         <p className="truncate text-xs text-muted-foreground">
-          {agent.osKind === "server" ? t("windowsAgents.server") : agent.osKind === "client" ? t("windowsAgents.client") : agent.osName}
+          {kind}
           {!isOnline && agent.lastSeenAt && (
             <>
               {" · "}
@@ -223,7 +237,7 @@ function AgentRow({ agent, onRemove }: { agent: WindowsAgent; onRemove?: () => v
   );
 }
 
-function CopyValue({ value, label }: { value: string; label: string }) {
+export function CopyValue({ value, label }: { value: string; label: string }) {
   const { t } = useTranslation("inventory");
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -490,7 +504,7 @@ function AgentTokensDialog({ open, onOpenChange }: { open: boolean; onOpenChange
   );
 }
 
-function RemoveAgentDialog({ agent, onClose }: { agent: WindowsAgent | null; onClose: () => void }) {
+export function RemoveAgentDialog({ agent, onClose }: { agent: WindowsAgent | null; onClose: () => void }) {
   const { t } = useTranslation("inventory");
   const deleteAgent = useWorldStore((s) => s.deleteAgent);
   const queryClient = useQueryClient();
@@ -511,7 +525,15 @@ function RemoveAgentDialog({ agent, onClose }: { agent: WindowsAgent | null; onC
       <DialogContent className="max-w-md" lightDismiss>
         <DialogHeader>
           <DialogTitle>{t("windowsAgents.removeTitle", { name: agent?.hostname ?? "" })}</DialogTitle>
-          <DialogDescription>{t("windowsAgents.removeText")}</DialogDescription>
+          <DialogDescription>
+            {t(
+              agent?.platform === "web"
+                ? "webServers.removeText"
+                : agent?.platform === "linux"
+                  ? "linuxMachines.removeText"
+                  : "windowsAgents.removeText",
+            )}
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
           <Button variant="outline" onClick={onClose} disabled={remove.isPending}>

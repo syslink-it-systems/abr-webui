@@ -62,12 +62,12 @@
     "backupSizeHint": "Combined size of the backups stored for this machine, after deduplication and compression.",
     "protectionHint": "Current protection status, based on backup coverage and restore points.",
     "lastBackupHint": "When the latest backup finished.",
-    "pointsHint": "Number of restore points stored for this machine. Windows file backups do not count them yet.",
+    "pointsHint": "Number of restore points stored for this machine. File backups do not count them yet.",
     "machine": "Machine",
     "location": "Location",
-    "locationHint": "Where the machine runs: the host of a VM, or the backup agent of a Windows client or server.",
+    "locationHint": "Where the machine runs: the host of a VM. A machine with the backup agent and a web server show how they are reached.",
     "size": "Size",
-    "sizeHint": "Disk space of the machine. For a VM, its provisioned capacity, since the platform does not report the space each VM uses; for a Windows client or server, the used space of its volumes, as its agent reports it.",
+    "sizeHint": "Disk space of the machine. For a VM, its provisioned capacity, since the platform does not report the space each VM uses; for a machine with the agent, the used space of its volumes, as its agent reports it.",
     "os": "Operating system"
   },
   "actions": {
@@ -90,7 +90,7 @@
     "serversDesc": "Use “Add source” to register a Windows or Linux server — SYS-PROTECT deploys its agent and inventories the disks.",
     "clearFilters": "Clear filters",
     "title": "No machines yet",
-    "desc": "Use “Add environment” to connect a platform (VMware vSphere, Microsoft Hyper-V, Proxmox VE), or install the backup agent on a Windows client or server.",
+    "desc": "Use “Add environment” to connect a platform (VMware vSphere, Microsoft Hyper-V, Proxmox VE), install the backup agent on a Windows or Linux machine, or add a web server.",
     "filteredTitle": "No machines match these filters",
     "filteredDesc": "Try widening your search, clearing a filter, or picking a broader scope."
   },
@@ -139,7 +139,7 @@
     "settingsFor": "Settings for {{name}}",
     "empty": "empty",
     "protectedSr": "protected",
-    "description": "Your sources: the platforms with their datacenters, clusters and hosts, and the Windows clients and servers backed up through the agent.",
+    "description": "Your sources: the platforms with their datacenters, clusters and hosts, the machines backed up through the agent, and the web servers.",
     "resizeLabel": "Resize the estate panel",
     "componentVersion": "SYS-PROTECT {{version}}",
     "componentVersionTitle": "SYS-PROTECT components (abr-pve-backup) {{version}} on this node"
@@ -421,6 +421,14 @@
       "windows": {
         "label": "Windows Client / Server",
         "hint": "Windows 10 or 11 and Windows Server 2016 or later, backed up file by file through the SYS-PROTECT backup agent. The machine signs itself up once the agent is installed: it needs no address or account here."
+      },
+      "linux": {
+        "label": "Linux machine",
+        "hint": "Physical or virtual, backed up file by file through the SYS-PROTECT agent. The machine signs itself up once the agent is installed: it needs no address or account here."
+      },
+      "web": {
+        "label": "Web server (SFTP, FTPS, FTP)",
+        "hint": "The files of a website at a hoster or on your own server, fetched over SFTP, FTPS or FTP. Nothing is installed there."
       }
     },
     "nameLabel": "Name",
@@ -464,14 +472,26 @@
       "discoveredDesc_other": "{{endpoint}} · {{count}} VMs discovered",
       "discoveryFailed": "{{platform}} registered, but discovery failed"
     },
-    "description": "Connect a platform (VMware vSphere, Microsoft Hyper-V or Proxmox VE), or Windows clients and servers through the backup agent, so SYS-PROTECT can discover and protect their machines.",
+    "description": "Connect a platform (VMware vSphere, Microsoft Hyper-V or Proxmox VE), Windows or Linux machines through the backup agent, or a web server, so SYS-PROTECT can protect them.",
     "windows": {
       "step1": "Download the agent: a sys-protect-agent.msi with this server and a sign-up token already in it.",
       "step2": "Install it on the Windows machine: a double click, or the msiexec command for a software deployment.",
       "step3": "The machine appears under Inventory, Windows Client / Server, within half a minute.",
-      "step4": "Create a Windows file backup for it: the folders, the repository and when.",
+      "step4": "Create a file backup for it: the folders, the repository and when.",
       "note": "The agent connects to this server over HTTPS (port 443) and checks its certificate; the server needs no access to the machine.",
       "createJob": "Create a backup"
+    },
+    "linux": {
+      "step1": "Show the install command: one line with this server and a sign-up token in it.",
+      "step2": "Run it as root on the Linux machine. It appears under Inventory, Linux, within half a minute.",
+      "step3": "Create a file backup for it: the folders, the repository and when.",
+      "note": "The agent connects to this server over HTTPS (port 443) and checks its certificate; the server needs no access to the machine."
+    },
+    "web": {
+      "step1": "Enter the hoster's access data: server, user name, and password or SSH key.",
+      "step2": "Compare the fingerprint of the server and confirm it.",
+      "step3": "Create a file backup for it: the folders, the repository and when.",
+      "note": "A website's database is not among its files: have the hoster or a plugin write a dump into a folder of the backup."
     }
   },
   "editEnvironment": {
@@ -860,6 +880,63 @@
     "agentNoJob": "No backup job protects this machine yet.",
     "agentNoBackupYet": "A backup job is set up, but no backup is stored yet.",
     "agentLastFailed": "The latest backup failed; the one before it is kept.",
-    "agentOffline": "Offline"
+    "agentOffline": "Offline",
+    "linuxSource": "Linux",
+    "webSource": "Web server"
+  },
+  "linuxMachines": {
+    "title": "Linux",
+    "add": "Add Linux machine",
+    "showCommand": "Show command",
+    "empty": "No Linux machine yet. Install the backup agent on a physical or virtual one to back up its files.",
+    "dialogDescription": "The agent backs up the files of a Linux machine, physical or virtual. It connects to this backup server itself; the machine needs no open port.",
+    "run": "Run this command as root on the Linux machine:",
+    "then": "It installs the agent as a service and signs the machine up; it appears here within half a minute.",
+    "validUntil": "The command works until {{date}}, on any number of machines.",
+    "needs": "The machine needs systemd and Python 3.6 or later, as Debian, Ubuntu, RHEL, AlmaLinux, Rocky and SUSE have. Running databases are not backed up consistently file by file: write a dump into a folder of the backup first.",
+    "notServed": "This backup server does not have the Linux agent yet. Update it first.",
+    "removeText": "The agent's key stops working and the machine leaves the inventory. The agent stays installed on the machine until it is uninstalled with sys-protect-agent uninstall; it can sign up again with a new command."
+  },
+  "webServers": {
+    "title": "Web server",
+    "add": "Add web server",
+    "edit": "Edit {{name}}",
+    "check": "Check the connection to {{name}}",
+    "checked": "{{name}} answers and accepts the sign-in",
+    "checkFailed": "Couldn't connect to {{name}}",
+    "reached": "Reached at the last connection",
+    "notReached": "The last connection failed",
+    "empty": "No web server yet. Add the FTP or SFTP access of a website to back up its files; nothing is installed there.",
+    "dialogDescription": "This backup server signs in to the web server and fetches the files itself. It must reach the web server over the network; nothing is installed there.",
+    "name": "Name",
+    "namePlaceholder": "Online shop",
+    "protocol": "Connection",
+    "protocols": {
+      "sftp": "SFTP (over SSH)",
+      "ftps": "FTPS (FTP with TLS)",
+      "ftp": "FTP (unencrypted)"
+    },
+    "protocolHints": {
+      "sftp": "Encrypted. Keeps links and permissions. Choose it where the hoster offers it.",
+      "ftps": "Encrypted, with explicit TLS. Links are listed in the backup but cannot be written back.",
+      "ftp": "The password and all files travel unencrypted. Use it only when the hoster offers nothing else."
+    },
+    "host": "Server",
+    "unchanged": "unchanged",
+    "key": "SSH private key",
+    "keyHint": "A key without a passphrase. It is stored encrypted and never shown again.",
+    "useKey": "Use an SSH key instead of a password",
+    "usePassword": "Use a password instead of an SSH key",
+    "identityUnknown": "Is this the right server?",
+    "identityChanged": "The server shows another identity than before",
+    "identityTextSsh": "This is the fingerprint of its SSH host key. Compare it with the one your hoster names, then confirm. From then on, only this server is accepted.",
+    "identityTextTls": "No public authority vouches for its certificate; this is the fingerprint. Compare it with the one your hoster names, then confirm. From then on, only this certificate is accepted.",
+    "identityChangedText": "It was set up again or its certificate was renewed, or something else answers in its place. Confirm only if your hoster names this fingerprint.",
+    "connect": "Connect and save",
+    "trust": "Trust this server and save",
+    "added": "{{name}} added",
+    "saved": "{{name}} saved",
+    "backUpNow": "Create a backup",
+    "removeText": "Its access data is deleted here and it leaves the inventory. Nothing changes on the web server itself."
   }
 }

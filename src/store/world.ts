@@ -173,6 +173,9 @@ export const useWorldStore = create<WorldState>(() => ({
     driver?.actions.browseAgentNetwork(agentId, place) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
   createAgentNetworkFolder: (agentId, place) =>
     driver?.actions.createAgentNetworkFolder(agentId, place) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
+  saveWebsite: (id, input) => driver?.actions.saveWebsite(id, input) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
+  checkWebsite: (id) => driver?.actions.checkWebsite(id) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
+  browseWebsite: (id, path) => driver?.actions.browseWebsite(id, path) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
   deleteAgent: (id) => driver?.actions.deleteAgent(id) ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),
   listDirectories: () =>
     driver?.actions.listDirectories() ?? Promise.resolve(NO_WORLD_CONFIG_BACKUP),

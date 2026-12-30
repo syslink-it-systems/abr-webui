@@ -14,6 +14,8 @@ import type {
   NetworkPlace,
   Repository,
   NetworkDevice,
+  WebsiteFolder,
+  WebsiteInput,
   WindowsAgent,
 } from "@/types";
 import { nextRun, plainSchedule } from "./inventoryBackups";
@@ -30,6 +32,20 @@ export function parseSimFilePointId(id: string): { agentId: string; at: string }
 }
 
 const OFFLINE = { ok: false, message: "The device is not connected", code: "device_offline" } as const;
+
+type SimOutcome<T> =
+  | { ok: true; value: T }
+  | { ok: false; message: string; code: string | null; details?: Record<string, unknown> };
+
+/** The folders of the demo's web server. */
+const SIM_WEB_FOLDERS: Record<string, string[]> = {
+  "/": ["home", "var"],
+  "/home": ["shop"],
+  "/var": ["www"],
+  "/var/www": ["html", "logs"],
+  "/var/www/html": ["assets", "uploads", "vendor"],
+  "/var/www/html/uploads": ["2025", "2026"],
+};
 
 type NetworkOutcome<T> = { ok: true; value: T } | { ok: false; message: string; code: string | null };
 
@@ -88,6 +104,8 @@ export function createSimAgents() {
   let agents: WindowsAgent[] = [
     {
       id: "sim-agent-fs01",
+      platform: "windows",
+      website: null,
       hostname: "FS01",
       domain: "corp.example",
       osName: "Windows Server 2022 Standard",
@@ -108,6 +126,8 @@ export function createSimAgents() {
     },
     {
       id: "sim-agent-ws17",
+      platform: "windows",
+      website: null,
       hostname: "WS17",
       domain: "corp.example",
       osName: "Windows 11 Pro",
@@ -123,7 +143,58 @@ export function createSimAgents() {
       lastSeenAt: "2026-12-19T17:58:00Z",
       status: "offline",
     },
+    {
+      id: "sim-agent-app01",
+      platform: "linux",
+      website: null,
+      hostname: "app01",
+      domain: "corp.example",
+      osName: "Ubuntu 24.04.3 LTS",
+      osVersion: "6.8.0-90-generic",
+      osKind: "server",
+      agentVersion: "1.0.0",
+      followsCertificate: true,
+      reachesNetwork: false,
+      connected: false,
+      address: "10.0.20.31",
+      volumes: [
+        { mountPoint: "/", label: "", fileSystem: "ext4", sizeBytes: 80 * GiB, freeBytes: 47 * GiB },
+        { mountPoint: "/srv", label: "data", fileSystem: "xfs", sizeBytes: 500 * GiB, freeBytes: 288 * GiB },
+      ],
+      registeredAt: "2026-12-28T09:30:00Z",
+      lastSeenAt: null,
+      status: "online",
+    },
+    {
+      id: "sim-website-shop",
+      platform: "web",
+      website: {
+        protocol: "sftp",
+        host: "www.shop.example",
+        port: 22,
+        username: "shop",
+        fingerprint: "SHA256:yV0b0r3cJ6kqQm7mX0cX1n9T2q8wq3mJ4mF5g7hT9aE",
+        usesKey: false,
+        message: "",
+      },
+      hostname: "Online shop",
+      domain: "",
+      osName: "",
+      osVersion: "",
+      osKind: "",
+      agentVersion: "",
+      followsCertificate: true,
+      reachesNetwork: false,
+      connected: false,
+      address: "www.shop.example",
+      volumes: [],
+      registeredAt: "2026-12-29T10:05:00Z",
+      lastSeenAt: null,
+      status: "online",
+    },
   ];
+  const website = (id: string) => agents.find((a) => a.id === id && a.platform === "web");
+  const NO_WEBSITE = { ok: false, message: "The web server was not found.", code: "website_not_found" } as const;
 
   let tokens: AgentTokenInfo[] = [
     {
@@ -156,6 +227,65 @@ export function createSimAgents() {
     makeFolder(agentId: string, place: NetworkPlace): NetworkOutcome<null> {
       return agents.some((a) => a.id === agentId && a.connected) ? network.makeFolder(place) : OFFLINE;
     },
+    saveWebsite(id: string | null, input: WebsiteInput): SimOutcome<WindowsAgent> {
+      const known = id ? website(id) : undefined;
+      if (id && !known) return NO_WEBSITE;
+      // As the appliance: an SSH host key is confirmed before anything is sent to the server
+      const same = known?.website?.host === input.host && known.website.protocol === input.protocol;
+      if (input.protocol === "sftp" && !input.fingerprint && !same) {
+        return {
+          ok: false,
+          message: `${input.host} is not known yet. Compare its fingerprint and confirm it.`,
+          code: "website_unknown_identity",
+          details: { fingerprint: "SHA256:Zm9yLXRoZS1kZW1vLW9ubHktbm90LWEtcmVhbC1rZXk" },
+        };
+      }
+      const now = new Date().toISOString();
+      const saved: WindowsAgent = {
+        ...(known ?? agents.find((a) => a.platform === "web") ?? agents[0]),
+        id: known?.id ?? `sim-website-${Date.now().toString(36)}`,
+        platform: "web",
+        hostname: input.name || input.host,
+        address: input.host,
+        osName: "",
+        osVersion: "",
+        osKind: "",
+        agentVersion: "",
+        volumes: [],
+        registeredAt: known?.registeredAt ?? now,
+        lastSeenAt: now,
+        status: "online",
+        website: {
+          protocol: input.protocol,
+          host: input.host,
+          port: input.port,
+          username: input.username,
+          fingerprint: input.fingerprint ?? (same ? (known?.website?.fingerprint ?? "") : ""),
+          usesKey: Boolean(input.privateKey) || (!input.password && known?.website?.usesKey === true),
+          message: "",
+        },
+      };
+      agents = known ? agents.map((a) => (a.id === saved.id ? saved : a)) : [...agents, saved];
+      return { ok: true, value: saved };
+    },
+    checkWebsite(id: string): SimOutcome<WindowsAgent> {
+      const found = website(id);
+      return found ? { ok: true, value: { ...found, lastSeenAt: new Date().toISOString() } } : NO_WEBSITE;
+    },
+    browseWebsite(id: string, path: string): SimOutcome<WebsiteFolder> {
+      if (!website(id)) return NO_WEBSITE;
+      const at = path || "/var/www";
+      const names = SIM_WEB_FOLDERS[at] ?? [];
+      return {
+        ok: true,
+        value: {
+          path: at,
+          parent: at === "/" ? null : at.slice(0, at.lastIndexOf("/")) || "/",
+          folders: names.map((name) => ({ name, path: `${at === "/" ? "" : at}/${name}` })),
+          files: at === "/var/www/html" ? 14 : 2,
+        },
+      };
+    },
     remove(id: string): void {
       agents = agents.filter((a) => a.id !== id);
     },
@@ -179,7 +309,14 @@ export function createSimAgents() {
           jobName: `${agent.hostname} files`,
           repositoryId: "repo-primary",
           repositoryName: "Primary repository",
-          paths: agent.osKind === "server" ? ["C:\\Users", "D:\\Shares"] : ["C:\\Users"],
+          paths:
+            agent.platform === "web"
+              ? ["/var/www/html"]
+              : agent.platform === "linux"
+                ? ["/etc", "/srv"]
+                : agent.osKind === "server"
+                  ? ["C:\\Users", "D:\\Shares"]
+                  : ["C:\\Users"],
           type,
           restorable: true,
         };
@@ -198,6 +335,7 @@ export function createSimAgents() {
         serverUrl,
         thumbprint: null,
         installCommand: `msiexec /i sys-protect-agent.msi /qn SERVER="${serverUrl}" TOKEN="${token}"`,
+        linuxInstallCommand: `(f=$(mktemp) && trap 'rm -f $f' EXIT && curl -fsS -o $f ${serverUrl}/api/v1/agents/linux && python3 $f install --server ${serverUrl} --token ${token})`,
         installerAvailable: false,
       };
     },
